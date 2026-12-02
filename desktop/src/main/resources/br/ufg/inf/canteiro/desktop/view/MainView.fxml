@@ -1,0 +1,80 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.control.ToggleButton?>
+<?import javafx.scene.control.ToggleGroup?>
+<?import javafx.scene.layout.BorderPane?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.Region?>
+<?import javafx.scene.layout.StackPane?>
+<?import javafx.scene.layout.VBox?>
+<?import javafx.scene.shape.SVGPath?>
+
+<BorderPane fx:id="raiz" xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1"
+            fx:controller="br.ufg.inf.canteiro.desktop.controller.MainController">
+    <fx:define>
+        <ToggleGroup fx:id="grupoMenu"/>
+    </fx:define>
+
+    <left>
+        <VBox styleClass="menu-lateral">
+            <VBox styleClass="marca">
+                <HBox spacing="10" alignment="CENTER_LEFT">
+                    <SVGPath styleClass="marca-icone" content="M12 2 L23 21 L1 21 Z M12 8 L7 17 L17 17 Z"/>
+                    <Label text="Canteiro" styleClass="marca-nome"/>
+                </HBox>
+                <Label text="Diário de obra · funciona offline" styleClass="marca-subtitulo"/>
+            </VBox>
+
+            <Label text="CANTEIRO" styleClass="menu-secao"/>
+            <ToggleButton fx:id="menuPainel" text="Painel" toggleGroup="$grupoMenu" styleClass="botao-menu"
+                          onAction="#irParaPainel" graphicTextGap="12">
+                <graphic>
+                    <SVGPath styleClass="icone-menu"
+                             content="M3 20h18v-2H3z M5 16h3V9H5z M10.5 16h3V5h-3z M16 16h3v-5h-3z"/>
+                </graphic>
+            </ToggleButton>
+            <ToggleButton fx:id="menuObras" text="Obras" toggleGroup="$grupoMenu" styleClass="botao-menu"
+                          onAction="#irParaObras" graphicTextGap="12">
+                <graphic>
+                    <SVGPath styleClass="icone-menu"
+                             content="M3 20V10l9-6 9 6v10h-6v-6H9v6z"/>
+                </graphic>
+            </ToggleButton>
+
+            <Label text="CADASTROS" styleClass="menu-secao"/>
+            <ToggleButton fx:id="menuFuncionarios" text="Funcionários" toggleGroup="$grupoMenu"
+                          styleClass="botao-menu" onAction="#irParaFuncionarios" graphicTextGap="12">
+                <graphic>
+                    <SVGPath styleClass="icone-menu"
+                             content="M12 11.5a4 4 0 1 0 0-8 4 4 0 0 0 0 8z M4 20.5v-1.5c0-3 4-4.8 8-4.8s8 1.8 8 4.8v1.5z"/>
+                </graphic>
+            </ToggleButton>
+            <ToggleButton fx:id="menuMateriais" text="Materiais" toggleGroup="$grupoMenu" styleClass="botao-menu"
+                          onAction="#irParaMateriais" graphicTextGap="12">
+                <graphic>
+                    <SVGPath styleClass="icone-menu"
+                             content="M12 2 L21 6.5 L21 17.5 L12 22 L3 17.5 L3 6.5 Z M12 4.3 L5.6 7.5 L12 10.7 L18.4 7.5 Z"/>
+                </graphic>
+            </ToggleButton>
+
+            <Region VBox.vgrow="ALWAYS"/>
+            <Label fx:id="lblBanco" styleClass="menu-rodape" wrapText="true"/>
+        </VBox>
+    </left>
+
+    <center>
+        <StackPane fx:id="area" styleClass="area-conteudo"/>
+    </center>
+
+    <bottom>
+        <HBox styleClass="barra-status">
+            <Region fx:id="indicadorRedis" styleClass="indicador"/>
+            <Label fx:id="lblRedis" text="Verificando Redis…"/>
+            <Label text="·"/>
+            <Label fx:id="lblPendentes" text="—"/>
+            <Region HBox.hgrow="ALWAYS"/>
+            <Label fx:id="lblUltimaRodada"/>
+        </HBox>
+    </bottom>
+</BorderPane>

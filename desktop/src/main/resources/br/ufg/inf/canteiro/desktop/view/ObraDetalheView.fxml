@@ -1,0 +1,195 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.Button?>
+<?import javafx.scene.control.ComboBox?>
+<?import javafx.scene.control.DatePicker?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.control.ScrollPane?>
+<?import javafx.scene.control.Tab?>
+<?import javafx.scene.control.TabPane?>
+<?import javafx.scene.control.TableColumn?>
+<?import javafx.scene.control.TableView?>
+<?import javafx.scene.control.TextField?>
+<?import javafx.scene.layout.ColumnConstraints?>
+<?import javafx.scene.layout.GridPane?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.Region?>
+<?import javafx.scene.layout.StackPane?>
+<?import javafx.scene.layout.VBox?>
+
+<VBox fx:id="raiz" styleClass="tela" xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1"
+      fx:controller="br.ufg.inf.canteiro.desktop.controller.ObraDetalheController">
+
+    <VBox spacing="2">
+        <Button text="← Obras" styleClass="botao-voltar" onAction="#voltar"/>
+        <HBox styleClass="cabecalho-tela">
+            <VBox spacing="2">
+                <Label fx:id="lblTitulo" text="Obra" styleClass="titulo-tela"/>
+                <Label fx:id="lblSubtitulo" styleClass="subtitulo-tela"/>
+            </VBox>
+            <StackPane fx:id="caixaStatus"/>
+        </HBox>
+    </VBox>
+
+    <TabPane fx:id="abas" tabClosingPolicy="UNAVAILABLE" VBox.vgrow="ALWAYS">
+        <!-- ============================================================ Dados -->
+        <Tab fx:id="abaDados" text="Dados">
+            <ScrollPane fitToWidth="true">
+                <VBox styleClass="cartao" spacing="14" maxWidth="820">
+                    <Label text="Dados da obra" styleClass="titulo-secao"/>
+                    <GridPane styleClass="formulario">
+                        <columnConstraints>
+                            <ColumnConstraints percentWidth="50"/>
+                            <ColumnConstraints percentWidth="50"/>
+                        </columnConstraints>
+
+                        <Label text="Nome da obra *" styleClass="rotulo-campo" GridPane.columnSpan="2"/>
+                        <TextField fx:id="txtNome" promptText="Ex.: Residencial Jardim das Flores"
+                                   GridPane.rowIndex="1" GridPane.columnSpan="2"/>
+
+                        <Label text="Endereço *" styleClass="rotulo-campo" GridPane.rowIndex="2"
+                               GridPane.columnSpan="2"/>
+                        <TextField fx:id="txtEndereco" promptText="Rua, número, bairro" GridPane.rowIndex="3"
+                                   GridPane.columnSpan="2"/>
+
+                        <Label text="Cidade *" styleClass="rotulo-campo" GridPane.rowIndex="4"/>
+                        <TextField fx:id="txtCidade" GridPane.rowIndex="5"/>
+                        <Label text="UF *" styleClass="rotulo-campo" GridPane.rowIndex="4" GridPane.columnIndex="1"/>
+                        <ComboBox fx:id="cbUf" promptText="Selecione" maxWidth="Infinity" GridPane.rowIndex="5"
+                                  GridPane.columnIndex="1"/>
+
+                        <Label text="Responsável técnico" styleClass="rotulo-campo" GridPane.rowIndex="6"
+                               GridPane.columnSpan="2"/>
+                        <TextField fx:id="txtResponsavel" promptText="Engenheiro(a) responsável (opcional)"
+                                   GridPane.rowIndex="7" GridPane.columnSpan="2"/>
+
+                        <Label text="Data de início *" styleClass="rotulo-campo" GridPane.rowIndex="8"/>
+                        <DatePicker fx:id="dpInicio" GridPane.rowIndex="9"/>
+                        <Label text="Data prevista de término *" styleClass="rotulo-campo" GridPane.rowIndex="8"
+                               GridPane.columnIndex="1"/>
+                        <DatePicker fx:id="dpFim" GridPane.rowIndex="9" GridPane.columnIndex="1"/>
+
+                        <Label text="Status *" styleClass="rotulo-campo" GridPane.rowIndex="10"/>
+                        <ComboBox fx:id="cbStatus" maxWidth="Infinity" GridPane.rowIndex="11"/>
+                        <Label fx:id="lblDicaStatus" styleClass="dica" wrapText="true" GridPane.rowIndex="11"
+                               GridPane.columnIndex="1"/>
+                    </GridPane>
+                    <HBox styleClass="barra-acoes">
+                        <Button fx:id="btnSalvarDados" text="Salvar obra" styleClass="botao-primario"
+                                onAction="#salvarDados" defaultButton="true"/>
+                        <Label fx:id="lblSalvoDados" styleClass="texto-sucesso"/>
+                        <Region HBox.hgrow="ALWAYS"/>
+                        <Button fx:id="btnExcluirObra" text="Excluir obra" styleClass="botao-perigo"
+                                onAction="#excluirObra"/>
+                    </HBox>
+                </VBox>
+                <padding>
+                    <Insets bottom="8"/>
+                </padding>
+            </ScrollPane>
+        </Tab>
+
+        <!-- ============================================================ Alvará (1:1) -->
+        <Tab fx:id="abaAlvara" text="Alvará">
+            <ScrollPane fitToWidth="true">
+                <VBox styleClass="cartao" spacing="14" maxWidth="820">
+                    <HBox spacing="10" alignment="CENTER_LEFT">
+                        <Label text="Alvará de construção" styleClass="titulo-secao"/>
+                        <StackPane fx:id="caixaSituacaoAlvara"/>
+                    </HBox>
+                    <Label styleClass="dica" wrapText="true"
+                           text="Cada obra tem no máximo um alvará ativo. Salvar novamente atualiza o mesmo alvará."/>
+                    <GridPane styleClass="formulario">
+                        <columnConstraints>
+                            <ColumnConstraints percentWidth="50"/>
+                            <ColumnConstraints percentWidth="50"/>
+                        </columnConstraints>
+                        <Label text="Número *" styleClass="rotulo-campo"/>
+                        <TextField fx:id="txtNumeroAlvara" promptText="Ex.: 2026/00123" GridPane.rowIndex="1"/>
+                        <Label text="Órgão emissor *" styleClass="rotulo-campo" GridPane.columnIndex="1"/>
+                        <TextField fx:id="txtOrgaoAlvara" promptText="Ex.: Prefeitura de Goiânia — SEPLANH"
+                                   GridPane.rowIndex="1" GridPane.columnIndex="1"/>
+                        <Label text="Data de emissão *" styleClass="rotulo-campo" GridPane.rowIndex="2"/>
+                        <DatePicker fx:id="dpEmissaoAlvara" GridPane.rowIndex="3"/>
+                        <Label text="Data de validade *" styleClass="rotulo-campo" GridPane.rowIndex="2"
+                               GridPane.columnIndex="1"/>
+                        <DatePicker fx:id="dpValidadeAlvara" GridPane.rowIndex="3" GridPane.columnIndex="1"/>
+                    </GridPane>
+                    <HBox styleClass="barra-acoes">
+                        <Button text="Salvar alvará" styleClass="botao-primario" onAction="#salvarAlvara"/>
+                        <Label fx:id="lblSalvoAlvara" styleClass="texto-sucesso"/>
+                        <Region HBox.hgrow="ALWAYS"/>
+                        <Button fx:id="btnExcluirAlvara" text="Excluir alvará" styleClass="botao-perigo"
+                                onAction="#excluirAlvara"/>
+                    </HBox>
+                </VBox>
+            </ScrollPane>
+        </Tab>
+
+        <!-- ============================================================ Etapas (1:N) -->
+        <Tab fx:id="abaEtapas" text="Etapas">
+            <VBox spacing="12">
+                <HBox styleClass="barra-acoes">
+                    <Button text="+ Nova etapa" styleClass="botao-primario" onAction="#novaEtapa"/>
+                    <Button fx:id="btnAbrirEtapa" text="Abrir" onAction="#abrirEtapa"/>
+                    <Region HBox.hgrow="ALWAYS"/>
+                    <Button fx:id="btnExcluirEtapa" text="Excluir etapa" styleClass="botao-perigo"
+                            onAction="#excluirEtapa"/>
+                </HBox>
+                <TableView fx:id="tabelaEtapas" VBox.vgrow="ALWAYS">
+                    <columnResizePolicy>
+                        <TableView fx:constant="CONSTRAINED_RESIZE_POLICY_FLEX_LAST_COLUMN"/>
+                    </columnResizePolicy>
+                    <placeholder>
+                        <Label text="Nenhuma etapa cadastrada para esta obra."/>
+                    </placeholder>
+                    <columns>
+                        <TableColumn fx:id="colEtapaOrdem" text="ORDEM" prefWidth="70"/>
+                        <TableColumn fx:id="colEtapaNome" text="ETAPA" prefWidth="240"/>
+                        <TableColumn fx:id="colEtapaInicio" text="INÍCIO PREVISTO" prefWidth="120"/>
+                        <TableColumn fx:id="colEtapaFim" text="FIM PREVISTO" prefWidth="120"/>
+                        <TableColumn fx:id="colEtapaPercentual" text="CONCLUÍDO" prefWidth="170"/>
+                        <TableColumn fx:id="colEtapaStatus" text="STATUS" prefWidth="130"/>
+                    </columns>
+                </TableView>
+            </VBox>
+        </Tab>
+
+        <!-- ============================================================ Equipe (N:M) -->
+        <Tab fx:id="abaEquipe" text="Equipe">
+            <VBox spacing="12">
+                <HBox styleClass="barra-acoes">
+                    <Button fx:id="btnAlocar" text="+ Alocar funcionário" styleClass="botao-primario"
+                            onAction="#alocar"/>
+                    <Button fx:id="btnEditarAlocacao" text="Editar" onAction="#editarAlocacao"/>
+                    <Region HBox.hgrow="ALWAYS"/>
+                    <Button fx:id="btnExcluirAlocacao" text="Remover da equipe" styleClass="botao-perigo"
+                            onAction="#excluirAlocacao"/>
+                </HBox>
+                <TableView fx:id="tabelaEquipe" VBox.vgrow="ALWAYS">
+                    <columnResizePolicy>
+                        <TableView fx:constant="CONSTRAINED_RESIZE_POLICY_FLEX_LAST_COLUMN"/>
+                    </columnResizePolicy>
+                    <placeholder>
+                        <Label text="Nenhum funcionário alocado nesta obra."/>
+                    </placeholder>
+                    <columns>
+                        <TableColumn fx:id="colEquipeNome" text="FUNCIONÁRIO" prefWidth="240"/>
+                        <TableColumn fx:id="colEquipeFuncao" text="FUNÇÃO NA OBRA" prefWidth="160"/>
+                        <TableColumn fx:id="colEquipeInicio" text="INÍCIO" prefWidth="110"/>
+                        <TableColumn fx:id="colEquipeFim" text="TÉRMINO" prefWidth="110"/>
+                        <TableColumn fx:id="colEquipeSituacao" text="SITUAÇÃO" prefWidth="120"/>
+                    </columns>
+                </TableView>
+            </VBox>
+        </Tab>
+
+        <!-- ============================================================ Resumo -->
+        <Tab fx:id="abaResumo" text="Resumo">
+            <ScrollPane fitToWidth="true">
+                <VBox fx:id="caixaResumo" spacing="16"/>
+            </ScrollPane>
+        </Tab>
+    </TabPane>
+</VBox>
