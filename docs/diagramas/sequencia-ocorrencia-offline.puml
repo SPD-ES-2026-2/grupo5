@@ -1,0 +1,44 @@
+@startuml sequencia-ocorrencia-offline
+' §4.3.1 — Canteiro registra uma ocorrência offline e sincroniza depois (BD1 → BD2)
+autonumber
+actor "Mestre de obras" as Mestre
+participant "OcorrenciaController\n(desktop)" as C
+participant OcorrenciaService as S
+participant "RepositorioOcorrencia\n(ORM)" as R
+database SQLite as DB
+participant PublicadorOutbox as P
+queue "Redis\n(crud-channel)" as RD
+participant Integrador as I
+database MongoDB as M
+
+Mestre -> C : salvar ocorrência
+C -> S : registrar(dto)
+S -> S : RegrasOcorrencia.validar(dto)
+S -> R : inserir(entidade)
+R -> DB : transação: INSERT ocorrencia + INSERT outbox
+R --> C : ocorrência salva
+loop a cada 10 s
+  P -> DB : SELECT outbox WHERE publicado_em IS NULL
+  alt Redis indisponível (offline)
+    P -> DB : UPDATE outbox SET tentativas = tentativas + 1
+  else Redis disponível
+    P -> RD : PUBLISH crud-channel {CREATE, Ocorrencia, BD1}
+    P -> DB : UPDATE outbox SET publicado_em = agora
+  end
+end
+RD --> I : mensagem
+I -> RD : SET canteiro:sync:evt:{eventId} NX EX 7d
+alt evento já processado
+  I -> I : descarta (idempotência)
+else novo
+  I -> M : findById(id) em ocorrencias
+  alt destino mais novo (LWW)
+    I -> I : descarta e loga conflito
+  else
+    I -> M : upsert documento
+  end
+end
+opt falha ao aplicar
+  I -> RD : LPUSH canteiro:sync:retry (tentativas+1)
+end
+@enduml

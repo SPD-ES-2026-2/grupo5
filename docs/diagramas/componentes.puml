@@ -1,0 +1,41 @@
+@startuml componentes
+' Arquitetura do sistema (equivalente ao Mermaid de docs/04-modelagem.md §4.2)
+skinparam componentStyle uml2
+
+node "Máquina do canteiro (offline)" {
+  [desktop\nJavaFX · MVC] as UI
+  [persistencia-orm\nORMLite · Outbox] as ORM
+  database "SQLite\ncanteiro.sqlite" as SQLITE
+  [integrador\nLettuce] as INT
+}
+
+package "comum (biblioteca)" {
+  [regras · DTOs · EventoSincronizacao · GsonFactory] as DOM
+}
+
+node "Barramento de eventos" {
+  queue "Redis\nPub/Sub crud-channel\nlistas retry / dlq" as REDIS
+}
+
+node "Escritório" {
+  [api\nSpring Boot REST] as API
+  database "MongoDB\ncanteiro" as MONGO
+}
+
+actor "Cliente HTTP\n(painel web, Postman)" as CLIENTE
+
+UI --> ORM
+ORM --> SQLITE
+INT --> ORM : aplicarRemoto
+API --> MONGO
+CLIENTE --> API : REST/JSON
+UI ..> REDIS : PublicadorOutbox\nPUBLISH
+API ..> REDIS : PublicadorEventos\nPUBLISH
+REDIS ..> INT : SUBSCRIBE
+INT --> MONGO : AplicadorMongo
+
+UI ..> DOM : usa
+ORM ..> DOM : usa
+API ..> DOM : usa
+INT ..> DOM : usa
+@enduml

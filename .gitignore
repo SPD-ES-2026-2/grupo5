@@ -22,3 +22,28 @@
 # virtual machine crash logs, see http://www.java.com/en/download/help/error_hotspot.xml
 hs_err_pid*
 replay_pid*
+
+# ---- Projeto Canteiro ----
+
+# Build (Maven)
+target/
+!**/src/**/*.jar
+
+# Bancos locais
+*.sqlite
+*.sqlite3
+*.db
+data/
+
+# IDEs / SO
+.idea/
+*.iml
+.vscode/
+.DS_Store
+*.swp
+
+# Logs
+logs/
+
+# Variáveis locais
+.env

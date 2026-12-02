@@ -1,0 +1,31 @@
+@startuml sequencia-alvara-api
+' §4.3.2 — Escritório altera o alvará pela API (BD2 → BD1, com transformação 1:1)
+autonumber
+actor Engenheiro as Eng
+participant "AlvaraController\n(api)" as A
+participant ObraServico as SV
+database MongoDB as M
+participant PublicadorEventos as PE
+queue Redis as RD
+participant Integrador as I
+participant TransformadorAlvara as T
+participant "RepositorioAlvara\n(ORM)" as R
+database SQLite as DB
+
+Eng -> A : PUT /api/obras/{id}/alvara
+A -> SV : salvarAlvara(obraId, dto)
+SV -> SV : RegrasAlvara.validar(dto)
+SV -> M : $set obras.alvara (subdocumento, mesmo id)
+SV -> PE : publicar(UPDATE, Alvara, BD2)
+alt Redis disponível
+  PE -> RD : PUBLISH crud-channel
+else falha
+  PE -> M : insert outbox (reenvio a cada 15 s)
+end
+A --> Eng : 200 OK
+RD --> I : mensagem
+I -> T : paraDestino(AlvaraDTO)
+T --> I : entidade Alvara (tabela própria, FK obra_id)
+I -> R : aplicarRemoto(alvara)
+R -> DB : UPSERT alvara (sem gerar outbox)
+@enduml

@@ -1,0 +1,32 @@
+# Infraestrutura local: MongoDB (banco do escritório) e Redis (barramento de eventos)
+services:
+  mongo:
+    image: mongo:${CANTEIRO_MONGO_VERSAO:-8}   # 7 ou 8; ex.: CANTEIRO_MONGO_VERSAO=7 docker compose up -d
+    container_name: canteiro-mongo
+    ports:
+      - "27017:27017"
+    volumes:
+      - mongo-dados:/data/db
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping').ok"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  redis:
+    image: redis:7-alpine
+    container_name: canteiro-redis
+    command: ["redis-server", "--appendonly", "yes"]
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis-dados:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+volumes:
+  mongo-dados:
+  redis-dados:

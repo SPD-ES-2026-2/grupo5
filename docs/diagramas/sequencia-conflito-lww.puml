@@ -1,0 +1,19 @@
+@startuml sequencia-conflito-lww
+' §4.3.3 — Conflito: as duas pontas editam a mesma etapa (última escrita vence)
+autonumber
+participant "Desktop (BD1)" as D
+participant "API (BD2)" as A
+queue Redis as RD
+participant Integrador as I
+
+note over D, A : Etapa X está em 40% nos dois bancos
+D -> D : 10:00 percentual = 60 (offline)
+A -> A : 10:05 percentual = 50
+A -> RD : UPDATE Etapa X (atualizadoEm 10:05, BD2)
+RD --> I : aplica no SQLite → 50%
+note over D : 10:30 conexão volta
+D -> RD : UPDATE Etapa X (atualizadoEm 10:00, BD1)
+RD --> I : destino tem 10:05 > 10:00
+I -> I : descarta (última escrita vence) e registra no log
+note over D, A : Estado final consistente: 50% nos dois bancos
+@enduml
