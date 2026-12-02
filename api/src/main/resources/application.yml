@@ -1,0 +1,46 @@
+# Configuração da API do escritório (Spring Boot 4.1)
+server:
+  port: 8080
+
+spring:
+  application:
+    name: canteiro-api
+  mongodb:
+    # Boot 4: o prefixo passou de spring.data.mongodb.* para spring.mongodb.*
+    # serverSelectionTimeoutMS curto: com o MongoDB fora, a requisição falha rápido (503) em vez de esperar 30 s
+    uri: ${CANTEIRO_MONGO_URI:mongodb://localhost:27017/canteiro?serverSelectionTimeoutMS=5000}
+  jackson:
+    mapper:
+      # Jackson 3 ordena as propriedades em ordem alfabética por padrão; mantemos a ordem dos records
+      sort-properties-alphabetically: false
+    write:
+      # BigDecimal como número sem notação científica (D11)
+      write-bigdecimal-as-plain: true
+  task:
+    scheduling:
+      pool:
+        # índices do MongoDB e reenvio do outbox não disputam a mesma thread
+        size: 2
+
+canteiro:
+  fuso-horario: America/Sao_Paulo
+  redis:
+    url: ${CANTEIRO_REDIS_URL:redis://localhost:6379}
+    tempo-limite: 2s
+    espera-apos-falha: 10s
+  outbox:
+    intervalo: 15s
+  mongo:
+    intervalo-indices: 60s
+
+springdoc:
+  swagger-ui:
+    path: /swagger-ui.html
+  api-docs:
+    path: /v3/api-docs
+
+logging:
+  level:
+    org.mongodb.driver: WARN
+    io.lettuce.core: WARN
+    io.netty.resolver.dns: ERROR

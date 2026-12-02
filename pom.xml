@@ -16,6 +16,7 @@
         <module>comum</module>
         <module>persistencia-orm</module>
         <module>integrador</module>
+        <module>api</module>
     </modules>
 
     <properties>
