@@ -1,0 +1,67 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+
+    <parent>
+        <groupId>br.ufg.inf</groupId>
+        <artifactId>canteiro-parent</artifactId>
+        <version>1.0.0-SNAPSHOT</version>
+    </parent>
+
+    <artifactId>canteiro-desktop</artifactId>
+    <name>Canteiro :: Desktop</name>
+    <description>Aplicação JavaFX (MVC + CRUD) do canteiro, offline sobre SQLite</description>
+
+    <properties>
+        <!-- Repassadas à JVM do "mvn -pl desktop javafx:run"; vazias = padrão
+             (~/.canteiro/canteiro.sqlite e redis://localhost:6379). -->
+        <canteiro.db.url></canteiro.db.url>
+        <canteiro.redis.url></canteiro.redis.url>
+    </properties>
+
+    <dependencies>
+        <dependency>
+            <groupId>br.ufg.inf</groupId>
+            <artifactId>canteiro-comum</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>br.ufg.inf</groupId>
+            <artifactId>canteiro-persistencia-orm</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>org.openjfx</groupId>
+            <artifactId>javafx-controls</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>org.openjfx</groupId>
+            <artifactId>javafx-fxml</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>io.lettuce</groupId>
+            <artifactId>lettuce-core</artifactId>
+            <version>${lettuce.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>ch.qos.logback</groupId>
+            <artifactId>logback-classic</artifactId>
+        </dependency>
+    </dependencies>
+
+    <build>
+        <plugins>
+            <plugin>
+                <groupId>org.openjfx</groupId>
+                <artifactId>javafx-maven-plugin</artifactId>
+                <configuration>
+                    <mainClass>br.ufg.inf.canteiro.desktop.Launcher</mainClass>
+                    <options>
+                        <option>-Dcanteiro.db.url=${canteiro.db.url}</option>
+                        <option>-Dcanteiro.redis.url=${canteiro.redis.url}</option>
+                    </options>
+                </configuration>
+            </plugin>
+        </plugins>
+    </build>
+</project>

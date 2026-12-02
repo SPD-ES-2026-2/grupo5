@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.scene.control.ComboBox?>
+<?import javafx.scene.control.DatePicker?>
+<?import javafx.scene.control.DialogPane?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.control.Spinner?>
+<?import javafx.scene.control.TextArea?>
+<?import javafx.scene.control.TextField?>
+<?import javafx.scene.layout.ColumnConstraints?>
+<?import javafx.scene.layout.GridPane?>
+<?import javafx.scene.layout.VBox?>
+
+<DialogPane xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1" prefWidth="560"
+            fx:controller="br.ufg.inf.canteiro.desktop.controller.OcorrenciaDialogController">
+    <content>
+        <VBox spacing="12">
+            <GridPane styleClass="formulario">
+                <columnConstraints>
+                    <ColumnConstraints percentWidth="50"/>
+                    <ColumnConstraints percentWidth="50"/>
+                </columnConstraints>
+                <Label text="Data *" styleClass="rotulo-campo"/>
+                <DatePicker fx:id="dpData" GridPane.rowIndex="1"/>
+                <Label text="Hora *" styleClass="rotulo-campo" GridPane.columnIndex="1"/>
+                <TextField fx:id="txtHora" promptText="hh:mm" GridPane.rowIndex="1" GridPane.columnIndex="1"/>
+                <Label text="Tipo *" styleClass="rotulo-campo" GridPane.rowIndex="2"/>
+                <ComboBox fx:id="cbTipo" promptText="Selecione" maxWidth="Infinity" GridPane.rowIndex="3"/>
+                <Label text="Gravidade *" styleClass="rotulo-campo" GridPane.rowIndex="2" GridPane.columnIndex="1"/>
+                <ComboBox fx:id="cbGravidade" promptText="Selecione" maxWidth="Infinity" GridPane.rowIndex="3"
+                          GridPane.columnIndex="1"/>
+                <Label text="Impacto no prazo (dias)" styleClass="rotulo-campo" GridPane.rowIndex="4"/>
+                <Spinner fx:id="spImpacto" editable="true" maxWidth="Infinity" GridPane.rowIndex="5"/>
+                <Label fx:id="lblDica" styleClass="dica" wrapText="true" GridPane.rowIndex="5"
+                       GridPane.columnIndex="1"/>
+                <Label text="Descrição *" styleClass="rotulo-campo" GridPane.rowIndex="6" GridPane.columnSpan="2"/>
+                <TextArea fx:id="txtDescricao" wrapText="true" prefRowCount="4"
+                          promptText="O que aconteceu? (mínimo de 5 caracteres)" GridPane.rowIndex="7"
+                          GridPane.columnSpan="2"/>
+            </GridPane>
+        </VBox>
+    </content>
+</DialogPane>

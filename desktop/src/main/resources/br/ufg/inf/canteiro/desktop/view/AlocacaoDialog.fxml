@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.scene.control.ComboBox?>
+<?import javafx.scene.control.DatePicker?>
+<?import javafx.scene.control.DialogPane?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.layout.ColumnConstraints?>
+<?import javafx.scene.layout.GridPane?>
+<?import javafx.scene.layout.VBox?>
+
+<DialogPane xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1" prefWidth="520"
+            fx:controller="br.ufg.inf.canteiro.desktop.controller.AlocacaoDialogController">
+    <content>
+        <VBox spacing="12">
+            <Label fx:id="lblObra" styleClass="texto-suave"/>
+            <GridPane styleClass="formulario">
+                <columnConstraints>
+                    <ColumnConstraints percentWidth="50"/>
+                    <ColumnConstraints percentWidth="50"/>
+                </columnConstraints>
+                <Label text="Funcionário (ativos) *" styleClass="rotulo-campo" GridPane.columnSpan="2"/>
+                <ComboBox fx:id="cbFuncionario" promptText="Selecione o funcionário" maxWidth="Infinity"
+                          GridPane.rowIndex="1" GridPane.columnSpan="2"/>
+                <Label text="Função nesta obra *" styleClass="rotulo-campo" GridPane.rowIndex="2"
+                       GridPane.columnSpan="2"/>
+                <ComboBox fx:id="cbFuncao" promptText="Selecione a função" maxWidth="Infinity"
+                          GridPane.rowIndex="3" GridPane.columnSpan="2"/>
+                <Label text="Início *" styleClass="rotulo-campo" GridPane.rowIndex="4"/>
+                <DatePicker fx:id="dpInicio" GridPane.rowIndex="5"/>
+                <Label text="Término" styleClass="rotulo-campo" GridPane.rowIndex="4" GridPane.columnIndex="1"/>
+                <DatePicker fx:id="dpFim" GridPane.rowIndex="5" GridPane.columnIndex="1"/>
+            </GridPane>
+            <Label styleClass="caixa-info" wrapText="true" maxWidth="Infinity"
+                   text="Deixe o término em branco para uma alocação em aberto. Um funcionário não pode ter dois períodos sobrepostos na mesma obra."/>
+        </VBox>
+    </content>
+</DialogPane>
