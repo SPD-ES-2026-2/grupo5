@@ -15,6 +15,7 @@
     <modules>
         <module>comum</module>
         <module>integrador</module>
+        <module>api</module>
     </modules>
 
     <properties>
