@@ -1,0 +1,338 @@
+# Canteiro — API do escritório: exemplos de chamadas (REST Client do VS Code / HTTP Client do IntelliJ)
+#
+# Pré-requisitos: `docker compose up -d` (MongoDB e Redis) e `mvn -pl api spring-boot:run`.
+# Os ids abaixo são UUIDs fixos enviados no POST (a API aceita id opcional), para que as chamadas
+# possam ser executadas em sequência, de cima para baixo, sem copiar ids das respostas.
+# Datas de "hoje" consideradas nos exemplos: dezembro de 2026 (consumo e ocorrência não podem ser futuros).
+
+@base = http://localhost:8080/api
+@obraId = 3f6b2c1e-8a4d-4c2b-9e7f-1a2b3c4d5e01
+@etapaId = 3f6b2c1e-8a4d-4c2b-9e7f-1a2b3c4d5e02
+@ocorrenciaId = 3f6b2c1e-8a4d-4c2b-9e7f-1a2b3c4d5e03
+@materialId = 3f6b2c1e-8a4d-4c2b-9e7f-1a2b3c4d5e04
+@consumoId = 3f6b2c1e-8a4d-4c2b-9e7f-1a2b3c4d5e05
+@funcionarioId = 3f6b2c1e-8a4d-4c2b-9e7f-1a2b3c4d5e06
+@alocacaoId = 3f6b2c1e-8a4d-4c2b-9e7f-1a2b3c4d5e07
+
+############################################################
+# Obras
+############################################################
+
+### Cadastrar obra (201 + Location)
+POST {{base}}/obras
+Content-Type: application/json
+
+{
+  "id": "{{obraId}}",
+  "nome": "Residencial Parque Flamboyant",
+  "endereco": "Av. Jamel Cecílio, Qd. B-27, Lt. 5, Jardim Goiás",
+  "cidade": "Goiânia",
+  "uf": "GO",
+  "responsavelTecnico": "Eng. Marina Rocha Lemos",
+  "dataInicio": "2026-03-02",
+  "dataPrevistaFim": "2027-09-30"
+}
+
+### Listar obras
+GET {{base}}/obras
+
+### Listar obras com filtros (status e trecho do nome)
+GET {{base}}/obras?status=PLANEJADA&nome=flamboyant
+
+### Detalhar obra
+GET {{base}}/obras/{{obraId}}
+
+### Atualizar obra e iniciar a execução (PLANEJADA → EM_ANDAMENTO)
+PUT {{base}}/obras/{{obraId}}
+Content-Type: application/json
+
+{
+  "nome": "Residencial Parque Flamboyant",
+  "endereco": "Av. Jamel Cecílio, Qd. B-27, Lt. 5, Jardim Goiás",
+  "cidade": "Goiânia",
+  "uf": "GO",
+  "responsavelTecnico": "Eng. Marina Rocha Lemos",
+  "dataInicio": "2026-03-02",
+  "dataPrevistaFim": "2027-09-30",
+  "status": "EM_ANDAMENTO"
+}
+
+### Erro 400 (Bean Validation): nome curto e UF inválida
+POST {{base}}/obras
+Content-Type: application/json
+
+{
+  "nome": "AB",
+  "endereco": "Rua 1",
+  "cidade": "Goiânia",
+  "uf": "go",
+  "dataInicio": "2026-03-02",
+  "dataPrevistaFim": "2027-09-30"
+}
+
+############################################################
+# Alvará (1:1, embutido na obra)
+############################################################
+
+### Criar ou substituir o alvará (substituir mantém o id)
+PUT {{base}}/obras/{{obraId}}/alvara
+Content-Type: application/json
+
+{
+  "numero": "ALV-2026/004215",
+  "orgaoEmissor": "Prefeitura de Goiânia — SEPLANH",
+  "dataEmissao": "2026-02-10",
+  "dataValidade": "2028-02-10"
+}
+
+### Consultar o alvará ativo
+GET {{base}}/obras/{{obraId}}/alvara
+
+############################################################
+# Etapas (Obra 1:N Etapa)
+############################################################
+
+### Cadastrar etapa (status derivado do percentual)
+POST {{base}}/obras/{{obraId}}/etapas
+Content-Type: application/json
+
+{
+  "id": "{{etapaId}}",
+  "nome": "Fundação e baldrame",
+  "ordem": 1,
+  "dataInicioPrevista": "2026-03-02",
+  "dataFimPrevista": "2026-05-29",
+  "percentualConcluido": 0
+}
+
+### Listar etapas da obra
+GET {{base}}/obras/{{obraId}}/etapas
+
+### Detalhar etapa
+GET {{base}}/etapas/{{etapaId}}
+
+### Atualizar o avanço da etapa (65% → EM_ANDAMENTO)
+PUT {{base}}/etapas/{{etapaId}}
+Content-Type: application/json
+
+{
+  "nome": "Fundação e baldrame",
+  "ordem": 1,
+  "dataInicioPrevista": "2026-03-02",
+  "dataFimPrevista": "2026-05-29",
+  "percentualConcluido": 65
+}
+
+### Erro 422: concluir a obra com a etapa em 65%
+PUT {{base}}/obras/{{obraId}}
+Content-Type: application/json
+
+{
+  "nome": "Residencial Parque Flamboyant",
+  "endereco": "Av. Jamel Cecílio, Qd. B-27, Lt. 5, Jardim Goiás",
+  "cidade": "Goiânia",
+  "uf": "GO",
+  "dataInicio": "2026-03-02",
+  "dataPrevistaFim": "2027-09-30",
+  "status": "CONCLUIDA"
+}
+
+############################################################
+# Ocorrências (Etapa 1:N Ocorrência)
+############################################################
+
+### Registrar ocorrência no diário
+POST {{base}}/etapas/{{etapaId}}/ocorrencias
+Content-Type: application/json
+
+{
+  "id": "{{ocorrenciaId}}",
+  "dataHora": "2026-12-01T17:30:00Z",
+  "tipo": "CHUVA",
+  "gravidade": "MEDIA",
+  "descricao": "Chuva forte à tarde interrompeu a concretagem das sapatas do bloco B.",
+  "impactoDias": 1
+}
+
+### Listar ocorrências da etapa
+GET {{base}}/etapas/{{etapaId}}/ocorrencias
+
+### Detalhar ocorrência
+GET {{base}}/ocorrencias/{{ocorrenciaId}}
+
+### Atualizar ocorrência
+PUT {{base}}/ocorrencias/{{ocorrenciaId}}
+Content-Type: application/json
+
+{
+  "dataHora": "2026-12-01T17:30:00Z",
+  "tipo": "CHUVA",
+  "gravidade": "ALTA",
+  "descricao": "Chuva forte à tarde interrompeu a concretagem; formas do bloco B precisaram ser refeitas.",
+  "impactoDias": 2
+}
+
+############################################################
+# Materiais
+############################################################
+
+### Cadastrar material
+POST {{base}}/materiais
+Content-Type: application/json
+
+{
+  "id": "{{materialId}}",
+  "nome": "Cimento CP-II-F-32 50 kg",
+  "unidade": "SACO",
+  "custoUnitario": 36.90
+}
+
+### Listar materiais
+GET {{base}}/materiais
+
+### Detalhar material
+GET {{base}}/materiais/{{materialId}}
+
+### Reajustar o custo (não altera consumos já lançados)
+PUT {{base}}/materiais/{{materialId}}
+Content-Type: application/json
+
+{
+  "nome": "Cimento CP-II-F-32 50 kg",
+  "unidade": "SACO",
+  "custoUnitario": 38.50
+}
+
+############################################################
+# Consumos (Material N:M Etapa)
+############################################################
+
+### Lançar consumo (o custo unitário é copiado do material)
+POST {{base}}/etapas/{{etapaId}}/consumos
+Content-Type: application/json
+
+{
+  "id": "{{consumoId}}",
+  "materialId": "{{materialId}}",
+  "data": "2026-12-01",
+  "quantidade": 42.5
+}
+
+### Listar consumos da etapa
+GET {{base}}/etapas/{{etapaId}}/consumos
+
+### Detalhar consumo
+GET {{base}}/consumos/{{consumoId}}
+
+### Corrigir a quantidade (mesmo material: mantém o custo copiado)
+PUT {{base}}/consumos/{{consumoId}}
+Content-Type: application/json
+
+{
+  "materialId": "{{materialId}}",
+  "data": "2026-12-01",
+  "quantidade": 40
+}
+
+############################################################
+# Funcionários e alocações (Funcionário N:M Obra)
+############################################################
+
+### Cadastrar funcionário (CPF e telefone sem máscara)
+POST {{base}}/funcionarios
+Content-Type: application/json
+
+{
+  "id": "{{funcionarioId}}",
+  "nome": "Carlos Henrique Batista",
+  "cpf": "52998224725",
+  "funcao": "MESTRE_DE_OBRAS",
+  "telefone": "62991234567"
+}
+
+### Listar funcionários ativos
+GET {{base}}/funcionarios?ativo=true
+
+### Detalhar funcionário
+GET {{base}}/funcionarios/{{funcionarioId}}
+
+### Atualizar funcionário
+PUT {{base}}/funcionarios/{{funcionarioId}}
+Content-Type: application/json
+
+{
+  "nome": "Carlos Henrique Batista",
+  "cpf": "52998224725",
+  "funcao": "MESTRE_DE_OBRAS",
+  "telefone": "62998765432",
+  "ativo": true
+}
+
+### Alocar o funcionário na obra
+POST {{base}}/obras/{{obraId}}/alocacoes
+Content-Type: application/json
+
+{
+  "id": "{{alocacaoId}}",
+  "funcionarioId": "{{funcionarioId}}",
+  "funcaoNaObra": "MESTRE_DE_OBRAS",
+  "dataInicio": "2026-03-02"
+}
+
+### Equipe da obra (lado obra da relação N:M)
+GET {{base}}/obras/{{obraId}}/alocacoes
+
+### Obras do funcionário (lado funcionário da relação N:M)
+GET {{base}}/funcionarios/{{funcionarioId}}/alocacoes
+
+### Detalhar alocação
+GET {{base}}/alocacoes/{{alocacaoId}}
+
+### Encerrar o período da alocação
+PUT {{base}}/alocacoes/{{alocacaoId}}
+Content-Type: application/json
+
+{
+  "funcionarioId": "{{funcionarioId}}",
+  "funcaoNaObra": "MESTRE_DE_OBRAS",
+  "dataInicio": "2026-03-02",
+  "dataFim": "2027-09-30"
+}
+
+### Erro 422: excluir funcionário com alocação ativa (sugere inativar)
+DELETE {{base}}/funcionarios/{{funcionarioId}}
+
+############################################################
+# Resumo da obra
+############################################################
+
+### Resumo calculado (percentual, etapas por status, impacto, custo, equipe, alvará)
+GET {{base}}/obras/{{obraId}}/resumo
+
+############################################################
+# Exclusões lógicas (204)
+############################################################
+
+### Excluir consumo
+DELETE {{base}}/consumos/{{consumoId}}
+
+### Excluir ocorrência
+DELETE {{base}}/ocorrencias/{{ocorrenciaId}}
+
+### Excluir alocação
+DELETE {{base}}/alocacoes/{{alocacaoId}}
+
+### Excluir material (sem consumos ativos)
+DELETE {{base}}/materiais/{{materialId}}
+
+### Excluir funcionário (sem alocações ativas)
+DELETE {{base}}/funcionarios/{{funcionarioId}}
+
+### Excluir etapa (cascata: ocorrências e consumos)
+DELETE {{base}}/etapas/{{etapaId}}
+
+### Excluir alvará (marca alvara.excluido = true)
+DELETE {{base}}/obras/{{obraId}}/alvara
+
+### Excluir obra (cascata: alvará, etapas, ocorrências, consumos, alocações)
+DELETE {{base}}/obras/{{obraId}}
