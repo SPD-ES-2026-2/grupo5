@@ -1,0 +1,13 @@
+<configuration>
+    <!-- Testes: falhas simuladas geram ERROR/WARN de propósito; o log do projeto fica desligado -->
+    <appender name="CONSOLE" class="ch.qos.logback.core.ConsoleAppender">
+        <encoder>
+            <pattern>%d{HH:mm:ss.SSS} %-5level %logger{0} - %msg%n</pattern>
+        </encoder>
+    </appender>
+    <logger name="br.ufg.inf.canteiro" level="OFF"/>
+    <logger name="org.mongodb.driver" level="WARN"/>
+    <root level="WARN">
+        <appender-ref ref="CONSOLE"/>
+    </root>
+</configuration>
