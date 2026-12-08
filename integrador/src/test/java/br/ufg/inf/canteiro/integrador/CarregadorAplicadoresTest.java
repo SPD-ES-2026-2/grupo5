@@ -5,6 +5,9 @@ import br.ufg.inf.canteiro.comum.sincronizacao.Aplicador;
 import br.ufg.inf.canteiro.comum.sincronizacao.ProvedorAplicador;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
+
+import java.nio.file.Path;
 
 import java.util.List;
 import java.util.Map;
@@ -53,9 +56,18 @@ class CarregadorAplicadoresTest {
     }
 
     @Test
-    @DisplayName("sem nenhum provedor no classpath, devolve mapa vazio")
-    void deveDevolverVazioQuandoNenhumProvedorNoClasspath() {
-        assertThat(CarregadorAplicadores.carregar(new Properties())).isEmpty();
+    @DisplayName("os provedores do classpath criam no máximo um aplicador por banco, cada um no seu banco")
+    void deveCriarAplicadoresDoClasspathQuandoCarregaPeloServiceLoader(@TempDir Path pasta) {
+        Properties propriedades = new Properties();
+        propriedades.setProperty("canteiro.db.url", "jdbc:sqlite:" + pasta.resolve("canteiro.sqlite"));
+        propriedades.setProperty("canteiro.mongo.uri", "mongodb://localhost:1/canteiro?serverSelectionTimeoutMS=1");
+
+        Map<Origem, Aplicador> aplicadores = CarregadorAplicadores.carregar(propriedades);
+        try {
+            assertThat(aplicadores).allSatisfy((banco, aplicador) -> assertThat(aplicador.banco()).isEqualTo(banco));
+        } finally {
+            CarregadorAplicadores.fechar(aplicadores);
+        }
     }
 
     @Test
