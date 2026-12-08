@@ -75,3 +75,7 @@ O caminho completo (desktop → Redis → integrador → MongoDB e volta) é tes
 | `PoliticaReprocessamentoTest` | 3 | esperas padrão, fim das tentativas, validação | não |
 | `FilaReprocessamentoRedisIntegracaoTest` | 3 | *sorted set* (só vencidos, cada um uma vez), mensagens mortas, idempotência com expiração | sim (`@Tag("integracao")`) |
 | `RedisListenerServerIntegracaoTest` | 1 | evento publicado no `crud-channel` chega ao processador | sim (`@Tag("integracao")`) |
+
+Cobertura (JaCoCo, `mvn -pl integrador verify`, sem Docker): **67,8 % das linhas** e 71,0 % dos ramos. As classes
+que falam com o Redis (`RedisListenerServer`, `FilaReprocessamentoRedis`, `RegistroIdempotenciaRedis`) e o `Main`
+só são exercitados pelos testes de integração e pelo módulo `testes-e2e`.
