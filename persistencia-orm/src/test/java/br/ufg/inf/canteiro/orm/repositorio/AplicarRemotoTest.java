@@ -132,6 +132,24 @@ class AplicarRemotoTest extends TesteComBanco {
         assertThat(repos.etapas().contar()).isZero();
     }
 
+    @Test
+    @DisplayName("cada registro aplicado fica anotado nos recebimentos; o descartado pelo LWW não")
+    void deveRegistrarRecebimentoSoQuandoAplica() {
+        ObraDTO local = novaObra();
+        ObraDTO nova = remota(Exemplos.id(), "Nova do escritório", AGORA);
+        ObraDTO velha = remota(local.id(), "Edição velha", local.atualizadoEm().minusSeconds(60));
+
+        repos.obras().aplicarRemoto(nova);
+        repos.obras().aplicarRemoto(velha);
+
+        assertThat(repos.recebimentos().listarDepoisDe(null, 10)).singleElement().satisfies(r -> {
+            assertThat(r.getEntidade()).isEqualTo("Obra");
+            assertThat(r.getRegistroId()).isEqualTo(nova.id());
+            assertThat(r.isExcluido()).isFalse();
+            assertThat(r.getRecebidoEm()).isEqualTo(AGORA);
+        });
+    }
+
     private static ObraDTO remota(String id, String nome, Instant atualizadoEm) {
         ObraDTO o = Exemplos.obra(nome);
         return new ObraDTO(id, AGORA.minus(Duration.ofDays(1)), atualizadoEm, false, nome, o.endereco(), o.cidade(),

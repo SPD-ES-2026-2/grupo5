@@ -8,6 +8,7 @@ import br.ufg.inf.canteiro.orm.modelo.Funcionario;
 import br.ufg.inf.canteiro.orm.modelo.Material;
 import br.ufg.inf.canteiro.orm.modelo.Obra;
 import br.ufg.inf.canteiro.orm.modelo.Ocorrencia;
+import br.ufg.inf.canteiro.orm.modelo.RecebimentoRemoto;
 import br.ufg.inf.canteiro.orm.modelo.RegistroOutbox;
 import com.j256.ormlite.dao.Dao;
 import com.j256.ormlite.dao.DaoManager;
@@ -64,7 +65,8 @@ public class Banco implements AutoCloseable {
 
     /** Classes mapeadas, na ordem de criação (pais antes dos filhos). */
     static final List<Class<?>> CLASSES = List.of(Obra.class, Alvara.class, Etapa.class, Ocorrencia.class,
-            Funcionario.class, Alocacao.class, Material.class, Consumo.class, RegistroOutbox.class);
+            Funcionario.class, Alocacao.class, Material.class, Consumo.class, RegistroOutbox.class,
+            RecebimentoRemoto.class);
 
     private static final org.slf4j.Logger LOG = LoggerFactory.getLogger(Banco.class);
 
