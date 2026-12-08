@@ -9,7 +9,9 @@
 | Serviços do desktop | JUnit Jupiter + SQLite temporário | `desktop` | não |
 | Serviços da API | JUnit Jupiter + Mockito | `api` | não |
 | Controllers REST | teste de fatia MVC do Spring | `api` | não |
-| Repositórios Mongo, ponta a ponta | Testcontainers (`@Tag("integracao")`) | `api`, `integrador` | sim |
+| Processador do integrador | JUnit Jupiter + aplicadores, fila e relógio falsos | `integrador` | não |
+| Repositórios e aplicador Mongo, fila no Redis | Testcontainers (`@Tag("integracao")`) | `api`, `persistencia-odm`, `integrador` | sim |
+| Ponta a ponta (desktop → Redis → integrador → MongoDB e volta) | Testcontainers (`@Tag("integracao")`) | `testes-e2e` | sim |
 
 Princípios: testes determinísticos (data/hora injetadas via `Clock`), um banco novo por teste, nenhum teste
 depende da ordem de execução, nomes descritivos em português (`@DisplayName`).
@@ -40,13 +42,16 @@ depende da ordem de execução, nomes descritivos em português (`@DisplayName`)
 | `AlocacaoRepositorioTest` / `ConsumoRepositorioTest` | N:M navegável pelos dois lados; snapshot de custo |
 | `ExclusaoCascataTest` | cascata lógica a partir da obra e da etapa |
 | `OutboxTest` | um registro por escrita; rollback não deixa órfão |
-| `AplicarRemotoTest` | última escrita vence; não gera outbox |
+| `AplicarRemotoTest` | última escrita vence; não gera outbox; registra o recebimento só quando aplica |
+| `AplicadorSqliteTest` | evento do escritório aplicado/descartado (LWW, empate vence BD2); falha recuperável × definitiva |
+| `RepositorioRecebimentosTest`, `ProvedorAplicadorSqliteTest` | aviso de recebimentos; criação pelo `ServiceLoader` |
 
 ### `desktop`
 | Classe de teste | O que verifica |
 |---|---|
 | `ObraServiceTest`, `EtapaServiceTest`, `AlocacaoServiceTest`, `ConsumoServiceTest` | casos de uso sobre SQLite real |
-| `PublicadorOutboxTest` | publica pendentes; falha mantém pendente e incrementa tentativas |
+| `PublicadorOutboxTest` | publica pendentes; falha mantém pendente e incrementa tentativas; `PUBLISH` sem assinantes = integrador offline |
+| `MonitorRecebimentosTest` | aviso "alterações recebidas do escritório": conta só as novas e zera ao marcar como vistas |
 
 ### `api`
 | Classe de teste | O que verifica |
@@ -55,6 +60,26 @@ depende da ordem de execução, nomes descritivos em português (`@DisplayName`)
 | `ObraControllerTest` e demais | status HTTP, `Location`, `ProblemDetail` |
 | `*MapperTest` | documento ↔ DTO, alvará embutido |
 | `PublicadorEventosTest` | falha do Redis grava no outbox |
+| `CanalRedisLettuceIntegracaoTest` | `PUBLISH` sem assinantes lança `SemAssinantesException` (evento fica no outbox) |
+
+### `persistencia-odm`
+| Classe de teste | O que verifica |
+|---|---|
+| `ConversorDocumentosTest` | DTO ↔ documento no formato do Spring Data (datas, `Decimal128`, enums, alvará embutido) |
+| `AplicadorMongoIntegracaoTest` | upsert, LWW atômico, `$unset` de nulos sem apagar o alvará, alvará sem obra = falha recuperável |
+
+### `integrador`
+| Classe de teste | O que verifica |
+|---|---|
+| `ProcessadorSincronizacaoTest` | aplicado, descartado por LWW, duplicado, falha recuperável → fila → sucesso, falha definitiva e tentativas esgotadas → mensagens mortas |
+| `PoliticaReprocessamentoTest`, `IntegradorTest` | esperas 1 s…10 min; reprocessamento dos vencidos na thread única |
+| `CarregadorAplicadoresTest` | descoberta dos aplicadores pelo `ServiceLoader`; provedor duplicado é erro |
+| `FilaReprocessamentoRedisIntegracaoTest` | fila (*sorted set*) e mensagens mortas no Redis real |
+
+### `testes-e2e`
+| Classe de teste | O que verifica |
+|---|---|
+| `SincronizacaoPontaAPontaIntegracaoTest` | BD1 → BD2 e BD2 → BD1 completos, integrador fora do ar, conflito, duplicata, evento fora de ordem |
 
 ## 6.3 Resultados
 
@@ -69,3 +94,5 @@ Testcontainers. Os resultados — testes por classe, falhas e cobertura — fica
 | `desktop` | [desktop/README.md — Resultados](../desktop/README.md#resultados) |
 | `api` | [api/README.md — Testes](../api/README.md#testes) |
 | `integrador` | [integrador/README.md — Resultados dos testes](../integrador/README.md#resultados-dos-testes) |
+| `persistencia-odm` | [persistencia-odm/README.md — Resultados dos testes](../persistencia-odm/README.md#resultados-dos-testes) |
+| `testes-e2e` | [testes-e2e/README.md — Cenários](../testes-e2e/README.md#cenários) |

@@ -23,22 +23,29 @@ loop a cada 10 s
     P -> DB : UPDATE outbox SET tentativas = tentativas + 1
   else Redis disponível
     P -> RD : PUBLISH crud-channel {CREATE, Ocorrencia, BD1}
-    P -> DB : UPDATE outbox SET publicado_em = agora
+    alt resposta 0 (nenhum assinante: integrador fora)
+      P -> DB : UPDATE outbox SET tentativas = tentativas + 1
+      note right of P : barra de status: "Integrador offline"
+    else resposta ≥ 1
+      P -> DB : UPDATE outbox SET publicado_em = agora
+    end
   end
 end
-RD --> I : mensagem
-I -> RD : SET canteiro:sync:evt:{eventId} NX EX 7d
+RD --> I : mensagem (enfileirada na thread do integrador)
+I -> RD : SET canteiro:sync:evt:{eventId} 1 NX EX 7d
 alt evento já processado
   I -> I : descarta (idempotência)
 else novo
-  I -> M : findById(id) em ocorrencias
-  alt destino mais novo (LWW)
-    I -> I : descarta e loga conflito
-  else
-    I -> M : upsert documento
+  I -> M : AplicadorMongo: updateOne({_id, atualizadoEm < remoto}, $set/$unset)
+  alt nenhum documento casou
+    I -> M : insertOne(documento)
+    opt chave duplicada (destino mais novo ou igual)
+      I -> I : descarta e loga (última escrita vence)
+    end
   end
 end
-opt falha ao aplicar
-  I -> RD : LPUSH canteiro:sync:retry (tentativas+1)
+opt falha recuperável ao aplicar
+  I -> RD : ZADD canteiro:sync:retry (próxima tentativa, falhas+1)
+  note over I, RD : esperas 1 s, 5 s, 30 s, 2 min, 10 min;\ndepois LPUSH canteiro:sync:dlq
 end
 @enduml

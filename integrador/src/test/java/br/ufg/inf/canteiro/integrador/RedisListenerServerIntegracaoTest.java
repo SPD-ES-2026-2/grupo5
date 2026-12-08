@@ -34,7 +34,7 @@ class RedisListenerServerIntegracaoTest {
             String url = "redis://" + redis.getHost() + ":" + redis.getMappedPort(6379);
             List<String> recebidas = new CopyOnWriteArrayList<>();
             String json = EventoSincronizacao.criar(TipoOperacao.CREATE, Origem.BD2,
-                    RegistradorEventosTest.obra(), Instant.now()).paraJson();
+                    Eventos.obra(), Instant.now()).paraJson();
 
             try (RedisListenerServer servidor = new RedisListenerServer(url, (canal, msg) -> recebidas.add(msg))) {
                 servidor.iniciar();

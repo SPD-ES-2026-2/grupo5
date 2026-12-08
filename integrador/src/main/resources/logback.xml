@@ -6,6 +6,11 @@
     </appender>
     <logger name="io.lettuce" level="WARN"/>
     <logger name="io.netty" level="WARN"/>
+    <!-- aviso inofensivo do Netty no macOS (resolvedor de DNS nativo ausente) -->
+    <logger name="io.netty.resolver.dns" level="ERROR"/>
+    <!-- DDL do ORMLite e configuração do driver do MongoDB: só avisos, para o log mostrar os eventos -->
+    <logger name="com.j256.ormlite" level="WARN"/>
+    <logger name="org.mongodb.driver" level="WARN"/>
     <root level="INFO">
         <appender-ref ref="CONSOLE"/>
     </root>

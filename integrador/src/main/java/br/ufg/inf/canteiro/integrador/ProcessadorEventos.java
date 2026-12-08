@@ -3,8 +3,8 @@ package br.ufg.inf.canteiro.integrador;
 /**
  * Trata cada mensagem recebida do canal de sincronização.
  *
- * <p>Na etapa 1 a única implementação é {@link RegistradorEventos}; na etapa 2 entra o processador que aplica o
- * evento no banco oposto à origem.</p>
+ * <p>A implementação principal é o {@link ProcessadorSincronizacao}, entregue ao {@link RedisListenerServer} por
+ * meio do {@link Integrador#receptor()}.</p>
  */
 @FunctionalInterface
 public interface ProcessadorEventos {

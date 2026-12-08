@@ -42,15 +42,15 @@ flowchart LR
         SQLITE[("SQLite<br/>canteiro.sqlite")]
         INT["integrador<br/>Lettuce"]
         UI --> ORM --> SQLITE
-        INT -->|aplicarRemoto| ORM
+        INT -->|"AplicadorSqlite<br/>(ServiceLoader)"| ORM
     end
 
     subgraph Comum["comum (biblioteca)"]
-        DOM["regras · DTOs · EventoSincronizacao · GsonFactory"]
+        DOM["regras · DTOs · EventoSincronizacao · GsonFactory<br/>SPI Aplicador"]
     end
 
     subgraph Barramento["Barramento de eventos"]
-        REDIS[("Redis<br/>Pub/Sub crud-channel<br/>listas retry / dlq")]
+        REDIS[("Redis<br/>Pub/Sub crud-channel<br/>retry (zset) · dlq · idempotência")]
     end
 
     subgraph Escritorio["Escritório"]
@@ -60,26 +60,33 @@ flowchart LR
         API --> MONGO
     end
 
+    ODM["persistencia-odm<br/>driver MongoDB"]
+
     CLIENTE["Cliente HTTP<br/>(painel web, Postman)"] -->|REST/JSON| API
 
     UI -. PublicadorOutbox: PUBLISH .-> REDIS
     API -. PublicadorEventos: PUBLISH .-> REDIS
     REDIS -. SUBSCRIBE .-> INT
-    INT -->|AplicadorMongo| MONGO
+    INT -->|"AplicadorMongo<br/>(ServiceLoader)"| ODM --> MONGO
 
     UI -.usa.-> DOM
     ORM -.usa.-> DOM
     API -.usa.-> DOM
     INT -.usa.-> DOM
+    ODM -.usa.-> DOM
 ```
 
 | Componente | Interface fornecida | Interface requerida |
 |---|---|---|
 | `comum` | regras, DTOs, contrato de eventos | — |
-| `persistencia-orm` | repositórios, outbox, `aplicarRemoto` | `comum`, JDBC SQLite |
-| `desktop` | interface gráfica | `persistencia-orm`, Redis (publicação) |
+| `persistencia-orm` | repositórios, outbox, `aplicarRemoto`, `AplicadorSqlite`, recebimentos | `comum`, JDBC SQLite |
+| `persistencia-odm` | `AplicadorMongo`, conversor documento ↔ DTO | `comum`, MongoDB Java Driver |
+| `desktop` | interface gráfica, barra de sincronização, aviso de alterações recebidas | `persistencia-orm`, Redis (publicação) |
 | `api` | REST `/api/**` | `comum`, MongoDB, Redis (publicação) |
-| `integrador` | — (processo) | Redis (assinatura e listas), `persistencia-orm`, MongoDB |
+| `integrador` | — (processo) | Redis (assinatura, fila, idempotência), `Aplicador` de cada banco (pelo `ServiceLoader`, em tempo de execução) |
+
+O módulo `testes-e2e` não é um componente do sistema: só contém os testes ponta a ponta, que montam desktop e
+integrador no mesmo processo.
 
 ## 4.3 Diagramas de sequência — operações de integração
 
@@ -110,27 +117,34 @@ sequenceDiagram
             P->>DB: UPDATE outbox SET tentativas = tentativas + 1
         else Redis disponível
             P->>RD: PUBLISH crud-channel {CREATE, Ocorrencia, BD1}
-            P->>DB: UPDATE outbox SET publicado_em = agora
+            alt resposta 0 (nenhum assinante: integrador fora)
+                P->>DB: UPDATE outbox SET tentativas = tentativas + 1
+                Note over P: barra de status: "Integrador offline"
+            else resposta ≥ 1
+                P->>DB: UPDATE outbox SET publicado_em = agora
+            end
         end
     end
-    RD-->>I: mensagem
-    I->>RD: SET canteiro:sync:evt:{eventId} NX EX 7d
+    RD-->>I: mensagem (enfileirada na thread do integrador)
+    I->>RD: SET canteiro:sync:evt:{eventId} 1 NX EX 7d
     alt evento já processado
         I-->>I: descarta (idempotência)
     else novo
-        I->>M: findById(id) em ocorrencias
-        alt destino mais novo (LWW)
-            I-->>I: descarta e loga conflito
-        else
-            I->>M: upsert documento
+        I->>M: AplicadorMongo: updateOne({_id, atualizadoEm < remoto}, $set/$unset)
+        alt nenhum documento casou
+            I->>M: insertOne(documento)
+            opt chave duplicada (destino mais novo ou igual)
+                I-->>I: descarta e loga (última escrita vence)
+            end
         end
     end
-    opt falha ao aplicar
-        I->>RD: LPUSH canteiro:sync:retry (tentativas+1)
+    opt falha recuperável ao aplicar
+        I->>RD: ZADD canteiro:sync:retry (próxima tentativa, falhas+1)
+        Note over I,RD: esperas 1 s, 5 s, 30 s, 2 min, 10 min; depois LPUSH canteiro:sync:dlq
     end
 ```
 
-### 4.3.2 Escritório altera o alvará pela API (BD2 → BD1, com transformação 1:1)
+### 4.3.2 Escritório altera o alvará pela API (BD2 → BD1, subdocumento → tabela própria)
 
 ```mermaid
 sequenceDiagram
@@ -142,26 +156,29 @@ sequenceDiagram
     participant PE as PublicadorEventos
     participant RD as Redis
     participant I as Integrador
-    participant T as TransformadorAlvara
-    participant R as RepositorioAlvara (ORM)
+    participant AS as AplicadorSqlite (ORM)
     participant DB as SQLite
+    participant D as Desktop (MainController)
 
     Eng->>A: PUT /api/obras/{id}/alvara
     A->>SV: salvarAlvara(obraId, dto)
     SV->>SV: RegrasAlvara.validar(dto)
     SV->>M: $set obras.alvara (subdocumento, mesmo id)
     SV->>PE: publicar(UPDATE, Alvara, BD2)
-    alt Redis disponível
-        PE->>RD: PUBLISH crud-channel
-    else falha
+    alt Redis disponível e integrador assinando
+        PE->>RD: PUBLISH crud-channel (resposta ≥ 1)
+    else falha ou nenhum assinante
         PE->>M: insert outbox (reenvio a cada 15 s)
     end
     A-->>Eng: 200 OK
     RD-->>I: mensagem
-    I->>T: paraDestino(AlvaraDTO)
-    T-->>I: entidade Alvara (tabela própria, FK obra_id)
-    I->>R: aplicarRemoto(alvara)
-    R->>DB: UPSERT alvara (sem gerar outbox)
+    I->>AS: aplicar(evento)
+    AS->>AS: AlvaraDTO → entidade Alvara (tabela própria, FK obra_id)
+    AS->>DB: transação: UPSERT alvara se remoto ≥ local (sem outbox) + INSERT recebimento_remoto
+    loop a cada 3 s
+        D->>DB: COUNT recebimento_remoto depois do último visto
+        D-->>D: "1 alteração recebida do escritório · Atualizar tela"
+    end
 ```
 
 ### 4.3.3 Conflito: as duas pontas editam a mesma etapa

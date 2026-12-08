@@ -1,5 +1,5 @@
 @startuml sequencia-alvara-api
-' §4.3.2 — Escritório altera o alvará pela API (BD2 → BD1, com transformação 1:1)
+' §4.3.2 — Escritório altera o alvará pela API (BD2 → BD1, subdocumento → tabela própria)
 autonumber
 actor Engenheiro as Eng
 participant "AlvaraController\n(api)" as A
@@ -8,24 +8,27 @@ database MongoDB as M
 participant PublicadorEventos as PE
 queue Redis as RD
 participant Integrador as I
-participant TransformadorAlvara as T
-participant "RepositorioAlvara\n(ORM)" as R
+participant "AplicadorSqlite\n(ORM)" as AS
 database SQLite as DB
+participant "MainController\n(desktop)" as D
 
 Eng -> A : PUT /api/obras/{id}/alvara
 A -> SV : salvarAlvara(obraId, dto)
 SV -> SV : RegrasAlvara.validar(dto)
 SV -> M : $set obras.alvara (subdocumento, mesmo id)
 SV -> PE : publicar(UPDATE, Alvara, BD2)
-alt Redis disponível
-  PE -> RD : PUBLISH crud-channel
-else falha
+alt Redis disponível e integrador assinando
+  PE -> RD : PUBLISH crud-channel (resposta ≥ 1)
+else falha ou nenhum assinante
   PE -> M : insert outbox (reenvio a cada 15 s)
 end
 A --> Eng : 200 OK
 RD --> I : mensagem
-I -> T : paraDestino(AlvaraDTO)
-T --> I : entidade Alvara (tabela própria, FK obra_id)
-I -> R : aplicarRemoto(alvara)
-R -> DB : UPSERT alvara (sem gerar outbox)
+I -> AS : aplicar(evento)
+AS -> AS : AlvaraDTO → entidade Alvara (tabela própria, FK obra_id)
+AS -> DB : transação: UPSERT alvara se remoto ≥ local (sem outbox)\n+ INSERT recebimento_remoto
+loop a cada 3 s
+  D -> DB : COUNT recebimento_remoto depois do último visto
+  D -> D : "1 alteração recebida do escritório · Atualizar tela"
+end
 @enduml

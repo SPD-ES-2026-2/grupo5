@@ -21,7 +21,9 @@ comum/
 ├── dto/            records imutáveis, um por entidade + ResumoObraDTO
 ├── erro/           ValidacaoException, RegraDeNegocioException, EntidadeNaoEncontradaException
 ├── evento/         EventoSincronizacao, TipoOperacao, Origem, NomesEntidade, CanalRedis
-└── json/           GsonFactory (adapters para Instant, LocalDate, BigDecimal como string)
+├── json/           GsonFactory (adapters para Instant, LocalDate, BigDecimal como string)
+└── sincronizacao/  SPI dos aplicadores (etapa 2): Aplicador, ProvedorAplicador, ResultadoAplicacao,
+                    FalhaAplicacaoException (recuperável × definitiva)
 ```
 
 ## DTOs (records)
@@ -53,6 +55,14 @@ Os DTOs são a **linguagem comum** entre os módulos: ORM e Mongo mapeiam de/par
 
 Ver `sincronizacao.md` §2. A classe `EventoSincronizacao` mora aqui para ser usada por desktop, API e integrador.
 
+## SPI dos aplicadores (`sincronizacao/`)
+
+Contrato entre o integrador e os módulos de persistência (ver `sincronizacao.md` §4): o integrador só conhece
+estas interfaces; `persistencia-orm` e `persistencia-odm` registram um `ProvedorAplicador` em
+`META-INF/services/br.ufg.inf.canteiro.comum.sincronizacao.ProvedorAplicador`, carregado com `ServiceLoader`.
+`FalhaAplicacaoException.recuperavel(...)` pede nova tentativa (banco fora, pai ainda inexistente);
+`FalhaAplicacaoException.definitiva(...)` manda o evento direto para as mensagens mortas.
+
 ## Testes mínimos (`comum/src/test`)
 
 - `ValidadorCpfTest` — válidos, inválidos, todos os dígitos iguais, com máscara, nulo.
@@ -63,3 +73,4 @@ Ver `sincronizacao.md` §2. A classe `EventoSincronizacao` mora aqui para ser us
 - `RegrasConsumoTest` — arredondamento HALF_EVEN do custo total.
 - `CalculadoraResumoObraTest` — obra sem etapas, com etapas, com excluídos ignorados.
 - `GsonFactoryTest` — ida e volta de cada DTO e do `EventoSincronizacao` (round-trip igual).
+- `FalhaAplicacaoExceptionTest`, `AplicadorTest` — falha recuperável × definitiva; `close()` padrão do aplicador.

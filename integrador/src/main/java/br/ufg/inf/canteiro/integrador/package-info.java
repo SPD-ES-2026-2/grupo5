@@ -1,8 +1,12 @@
 /**
- * Integrador de entidades: processo separado que assina o canal {@code crud-channel} do Redis.
+ * Integrador de entidades: processo separado que assina o canal {@code crud-channel} do Redis e aplica cada evento
+ * no banco oposto à origem (SQLite do canteiro ↔ MongoDB do escritório).
  *
- * <p>Etapa 1 (paridade com o tutorial da disciplina): recebe cada evento, desserializa o
- * {@link br.ufg.inf.canteiro.comum.evento.EventoSincronizacao} e registra no log. Etapa 2: idempotência,
- * "última escrita vence", transformação relacional ↔ documental, aplicação no banco oposto e reprocessamento.</p>
+ * <p>Fluxo: {@link br.ufg.inf.canteiro.integrador.RedisListenerServer} recebe a mensagem →
+ * {@link br.ufg.inf.canteiro.integrador.Integrador} a enfileira na sua única thread →
+ * {@link br.ufg.inf.canteiro.integrador.ProcessadorSincronizacao} descarta repetidos (idempotência), entrega ao
+ * {@link br.ufg.inf.canteiro.comum.sincronizacao.Aplicador} do destino e, se falhar, agenda nova tentativa
+ * ({@link br.ufg.inf.canteiro.integrador.FilaReprocessamentoRedis}) ou envia para as mensagens mortas. Os
+ * aplicadores são descobertos no classpath por {@link br.ufg.inf.canteiro.integrador.CarregadorAplicadores}.</p>
  */
 package br.ufg.inf.canteiro.integrador;

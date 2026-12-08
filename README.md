@@ -27,6 +27,7 @@ docker compose up -d          # MongoDB + Redis
 mvn clean install             # compila e roda os testes
 mvn -pl api spring-boot:run   # API em http://localhost:8080/api
 mvn -pl desktop javafx:run    # aplicação desktop
+mvn -pl integrador exec:java  # integrador: sincroniza SQLite ↔ MongoDB
 ```
 
 Requisitos: JDK 21, Maven 3.9+, Docker. Detalhes em [docs/05-instalacao-e-execucao.md](docs/05-instalacao-e-execucao.md).
@@ -39,4 +40,4 @@ Requisitos: JDK 21, Maven 3.9+, Docker. Detalhes em [docs/05-instalacao-e-execuc
 | `persistencia-orm` | Mapeamento ORMLite/SQLite, DAOs e outbox |
 | `desktop` | Aplicação JavaFX (MVC) |
 | `api` | API REST Spring Boot + MongoDB |
-| `integrador` | Sincronização via Redis Pub/Sub (etapa 2) |
+| `integrador` | Sincronização bidirecional via Redis Pub/Sub: idempotência, última escrita vence, reprocessamento e mensagens mortas |

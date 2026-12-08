@@ -86,3 +86,61 @@ mesmas anotações `@Test`, `@DisplayName`, `@Tag`).
 faria eventos do escritório se perderem quando o Redis estivesse fora.
 **Decisão:** a API grava em `outbox` (MongoDB) o evento cuja publicação falhou e um `@Scheduled` tenta de novo a cada 15 s.
 **Consequências:** os dois lados têm a mesma garantia de "pelo menos uma vez" já na etapa 1.
+
+## D15 — Aplicadores descobertos pelo `ServiceLoader`
+**Contexto:** o integrador precisa escrever nos dois bancos, mas acoplá-lo em tempo de compilação ao ORMLite e ao
+driver do MongoDB misturaria responsabilidades e prenderia a evolução de um banco à do outro.
+**Decisão:** a interface `Aplicador` (e o `ProvedorAplicador` que o cria) fica em `comum`; `persistencia-orm` e
+`persistencia-odm` registram suas implementações em `META-INF/services` e entram no `integrador` como dependências
+`runtime`. O integrador carrega o que estiver no classpath com `java.util.ServiceLoader`.
+**Consequências:** o integrador compila e é testado sem nenhum banco (com aplicadores falsos); cada aplicador é
+testado no seu próprio módulo; um banco novo seria só mais um provedor.
+
+## D16 — Módulo `persistencia-odm` com o driver oficial do MongoDB
+**Contexto:** a API usa Spring Data MongoDB, mas o integrador é um processo Java simples (como no tutorial), sem Spring.
+**Decisão:** criar o módulo `persistencia-odm` com o mapeamento objeto-documento feito sobre o MongoDB Java Driver
+(sync), convertendo os DTOs de `comum` (records) para o **mesmo formato de documento que o Spring Data grava**
+(`_id`, datas como `Date`, `BigDecimal` como `Decimal128`, enums pelo nome, nulos omitidos).
+**Consequências:** a API lê sem adaptação o que o integrador gravou, e vice-versa; o integrador continua leve.
+As atualizações usam `$set`/`$unset` campo a campo para preservar o subdocumento `alvara` e o `_class` do Spring.
+
+## D17 — `PUBLISH` sem assinantes é tratado como "não entregue"
+**Contexto:** o Redis Pub/Sub descarta a mensagem se ninguém estiver assinando o canal; o `PUBLISH` responde
+quantos assinantes a receberam. Na etapa 1 a resposta era ignorada, então eventos se perdiam com o integrador fora.
+**Decisão:** resposta `0` é falha de entrega: o desktop mantém o evento no outbox e mostra "Integrador offline";
+a API lança `SemAssinantesException` e o evento fica no outbox do MongoDB. Os dois reenviam nas rodadas seguintes.
+**Consequências:** o integrador pode ser reiniciado ou ficar fora do ar sem perda de eventos; o custo é a
+dependência de haver um único tipo de assinante no canal (o integrador), que é o caso do projeto.
+
+## D18 — Fila de reprocessamento como *sorted set* no Redis
+**Contexto:** o plano inicial previa uma lista (`LPUSH`) para os eventos com falha, mas cada item tem um horário
+diferente para a próxima tentativa (*backoff*).
+**Decisão:** `canteiro:sync:retry` é um *sorted set* cujo *score* é o instante da próxima tentativa; o integrador
+retira só os vencidos (`ZRANGEBYSCORE` + `ZREM`, processando apenas o que conseguiu remover). As mensagens mortas
+continuam numa lista (`canteiro:sync:dlq`).
+**Consequências:** a espera de um item não atrasa os outros, a fila sobrevive a reinícios do integrador e duas
+instâncias não processariam o mesmo item.
+
+## D19 — Uma única thread aplica os eventos
+**Contexto:** o Lettuce entrega as mensagens na thread de I/O da conexão; aplicar ali bloquearia a conexão, e
+aplicar em paralelo poderia inverter eventos do mesmo registro.
+**Decisão:** o receptor só enfileira a mensagem num executor de uma thread, que também roda os reprocessamentos.
+**Consequências:** ordem de chegada preservada e nenhuma disputa entre eventos; a vazão é suficiente para o volume
+de um diário de obra.
+
+## D20 — Aviso de alterações recebidas em vez de recarregar as telas
+**Contexto:** o integrador grava no SQLite enquanto o desktop está aberto; recarregar a tela sozinho poderia
+apagar o que o usuário está digitando.
+**Decisão:** cada registro aplicado pelo integrador grava, na mesma transação, uma linha em `recebimento_remoto`.
+O desktop consulta essa tabela a cada 3 s e mostra "N alterações recebidas do escritório" com o botão
+"Atualizar tela" (formulários de cadastro novo não são recarregados).
+**Consequências:** o usuário decide quando ver os dados novos; a tabela é limpa pelo integrador (registros com mais
+de 7 dias).
+
+## D21 — Testes ponta a ponta em módulo próprio
+**Contexto:** o teste do caminho completo precisa do desktop, do integrador e dos dois aplicadores ao mesmo tempo,
+e nenhum desses módulos pode depender dos outros só por causa de teste.
+**Decisão:** módulo `testes-e2e`, só com testes, que monta o lado do canteiro e o integrador no mesmo processo
+com Redis e MongoDB em contêineres (tag `integracao`).
+**Consequências:** o grafo de dependências dos módulos de produção não muda; `mvn clean verify` continua rodando sem
+Docker.

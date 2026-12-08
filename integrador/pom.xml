@@ -19,7 +19,7 @@
             <groupId>br.ufg.inf</groupId>
             <artifactId>canteiro-comum</artifactId>
         </dependency>
-        <!-- Etapa 2: acrescentar canteiro-persistencia-orm (AplicadorSqlite) e mongodb-driver-sync (AplicadorMongo) -->
+        <!-- Aplicadores dos bancos: descobertos pelo ServiceLoader, só precisam estar no classpath (runtime) -->
         <dependency>
             <groupId>io.lettuce</groupId>
             <artifactId>lettuce-core</artifactId>
