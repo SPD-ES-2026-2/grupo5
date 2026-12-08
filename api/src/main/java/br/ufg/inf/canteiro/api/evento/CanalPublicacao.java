@@ -13,7 +13,7 @@ public interface CanalPublicacao {
      *
      * @param canal    nome do canal (ex.: {@code crud-channel})
      * @param mensagem texto a publicar (o JSON do evento)
-     * @throws RuntimeException se a publicação falhar (Redis fora do ar, tempo esgotado etc.)
+     * @throws RuntimeException se a publicação falhar (Redis fora do ar, tempo esgotado, nenhum assinante etc.)
      */
     void publicar(String canal, String mensagem);
 }

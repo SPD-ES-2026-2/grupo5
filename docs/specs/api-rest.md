@@ -93,6 +93,10 @@ conflitos de escrita no documento da obra.
 
 Após cada escrita bem-sucedida, o serviço chama `PublicadorEventos.publicar(evento)` com `origem = BD2`.
 Se o Redis falhar, o evento vai para a coleção `outbox` e um `@Scheduled` (a cada 15 s) tenta de novo.
+**Etapa 2:** um `PUBLISH` que chega a **0 assinantes** (integrador fora do ar) também é falha
+(`SemAssinantesException`): o Pub/Sub descartaria a mensagem, então ela fica no `outbox` até o integrador voltar.
+As escritas que chegam do canteiro são gravadas no MongoDB pelo integrador (`persistencia-odm`) no mesmo formato
+de documento do Spring Data, e a API as lê sem adaptação (ver `persistencia-odm.md`).
 A falha de publicação **nunca** faz a requisição HTTP falhar.
 
 ## Documentação da API
@@ -107,4 +111,5 @@ e uma coleção de exemplos `docs/api/canteiro.http` (formato REST Client/Intell
 - Controllers com teste de fatia MVC (`@WebMvcTest` ou equivalente no Boot 4): status, `Location`, `ProblemDetail`.
 - Mappers: documento ↔ DTO (inclui alvará embutido).
 - `PublicadorEventosTest` — falha do Redis grava no outbox.
+- `CanalRedisLettuceIntegracaoTest` — `PUBLISH` sem assinantes lança `SemAssinantesException` (Redis real, tag `integracao`).
 - Repositórios com Testcontainers MongoDB — somente no perfil Maven `integracao` (tag JUnit `integracao`).

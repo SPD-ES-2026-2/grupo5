@@ -15,6 +15,7 @@
     <modules>
         <module>comum</module>
         <module>persistencia-orm</module>
+        <module>persistencia-odm</module>
         <module>desktop</module>
         <module>integrador</module>
         <module>api</module>

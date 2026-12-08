@@ -144,6 +144,10 @@ com o DTO completo serializado pelo Gson de `comum`) e o publica no canal `crud-
 - A conexão com o Redis é preguiçosa: a API sobe mesmo com o Redis fora do ar.
 - Se a publicação falhar, o evento vai para a coleção `outbox`; `OutboxMongo` tenta reenviar a cada 15 s,
   na ordem de criação, e apaga os que forem publicados.
+- Um `PUBLISH` sem nenhum assinante (integrador fora do ar) também conta como falha (`SemAssinantesException`):
+  o Redis Pub/Sub não guarda a mensagem, então ela espera no `outbox` até o integrador voltar.
+- O que vem do canteiro é gravado no MongoDB pelo integrador (módulo `persistencia-odm`) no mesmo formato que o
+  Spring Data usa, então os `GET` da API já mostram esses registros.
 - A falha de publicação nunca faz a requisição HTTP falhar.
 
 ## Como executar
@@ -202,6 +206,7 @@ Cobertura em `api/target/site/jacoco/index.html`.
 | `CanteiroApiApplicationTest` | contexto sobe sem MongoDB e sem Redis | 1 |
 | **Total** (`mvn -pl api verify`) | | **115** |
 | `RepositoriosMongoTest` | `@DataMongoTest` + Testcontainers (tag `integracao`) | 5 |
+| `CanalRedisLettuceIntegracaoTest` | `PUBLISH` sem assinantes lança `SemAssinantesException`; com assinante entrega (tag `integracao`) | 1 |
 
 Cobertura de linhas (JaCoCo, `mvn -pl api verify`):
 
@@ -211,6 +216,6 @@ Cobertura de linhas (JaCoCo, `mvn -pl api verify`):
 | `mapper` | 100% | — |
 | `config` | 98,0% | 50,0% |
 | `documento` | 92,2% | — |
-| `evento` | 87,8% | 66,7% |
+| `evento` | 84,9% | 57,1% |
 | `web` | 86,5% | 50,0% |
-| **Total** | **94,2%** | **84,8%** |
+| **Total** | **93,9%** | **83,3%** |

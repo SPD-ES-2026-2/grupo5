@@ -66,11 +66,14 @@ public class CanalRedisLettuce implements CanalPublicacao, DisposableBean {
      *
      * @param canal    nome do canal
      * @param mensagem texto a publicar
-     * @throws RuntimeException se não for possível conectar ou publicar
+     * @throws SemAssinantesException se ninguém assinar o canal (o integrador perderia o evento)
+     * @throws RuntimeException        se não for possível conectar ou publicar
      */
     @Override
     public void publicar(String canal, String mensagem) {
-        conexao().sync().publish(canal, mensagem);
+        if (conexao().sync().publish(canal, mensagem) == 0) {
+            throw new SemAssinantesException(canal);
+        }
     }
 
     private synchronized StatefulRedisConnection<String, String> conexao() {
