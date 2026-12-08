@@ -14,11 +14,13 @@ br.ufg.inf.canteiro.orm
 ├── Banco                   abre o SQLite (PRAGMAs, tabelas, índices parciais), DAOs e transações
 ├── PersistenciaException   falha técnica do banco (não verificada)
 ├── modelo/                 EntidadeBase + Obra, Alvara, Etapa, Ocorrencia, Funcionario, Alocacao,
-│                           Material, Consumo + RegistroOutbox (anotações ORMLite)
+│                           Material, Consumo + RegistroOutbox e RecebimentoRemoto (anotações ORMLite)
 ├── persister/              InstantPersister, LocalDatePersister (java.time ↔ texto ISO-8601)
 ├── mapper/                 XMapper.paraDTO(entidade) / XMapper.paraEntidade(dto), um por entidade
 ├── repositorio/            RepositorioBase<E, D>, 8 repositórios e a fachada Repositorios
-└── outbox/                 GravadorOutbox (grava eventos), RepositorioOutbox (lê/marca para o publicador)
+├── outbox/                 GravadorOutbox (grava eventos), RepositorioOutbox (lê/marca para o publicador)
+└── sincronizacao/          AplicadorSqlite e ProvedorAplicadorSqlite (usados pelo integrador via ServiceLoader),
+                            RepositorioRecebimentos (aviso de alterações recebidas no desktop)
 ```
 
 ## Como usar
@@ -105,7 +107,23 @@ Se a transação for desfeita, a linha do outbox também é. O `PublicadorOutbox
 
 `aplicarRemoto` (integrador) grava sem validar e **sem** outbox, aplicando "última escrita vence": aplica se o
 registro não existir ou se `atualizadoEm` remoto for maior ou igual ao local (empate: vence o escritório);
-caso contrário devolve `false` e registra no log.
+caso contrário devolve `false` e registra no log. Quando aplica, grava na mesma transação uma linha em
+`recebimento_remoto`.
+
+## Aplicador do SQLite (integrador)
+
+`AplicadorSqlite` é a implementação da interface `Aplicador` de `comum` para o SQLite do canteiro. O integrador o
+encontra pelo `ServiceLoader` (arquivo `META-INF/services/br.ufg.inf.canteiro.comum.sincronizacao.ProvedorAplicador`)
+e abre o banco em `canteiro.db.url` — o mesmo arquivo do desktop. Eventos do escritório (`BD2`) passam por
+`aplicarRemoto`; falha do banco (FK de pai ainda inexistente, banco ocupado) é **recuperável** e o integrador tenta
+de novo; evento de origem errada ou com dados ilegíveis é falha **definitiva**.
+
+```java
+try (AplicadorSqlite aplicador = new AplicadorSqlite(banco, false)) {
+    ResultadoAplicacao r = aplicador.aplicar(evento);      // APLICADO ou DESCARTADO_LWW
+}
+long novos = repos.recebimentos().contarDepoisDe(ultimoVisto); // aviso do desktop
+```
 
 ## Build e testes
 
@@ -133,8 +151,11 @@ Os testes usam um arquivo SQLite novo em `@TempDir` por teste e um relógio fixo
 | `RepositorioConsumoTest` | 7 | CRUD, snapshot do custo, novo snapshot ao trocar material, junção por obra, N:M |
 | `ExclusaoCascataTest` | 4 | cascata de obra e de etapa, um `DELETE` por registro |
 | `OutboxTest` | 10 | um registro por escrita, payload, rollback sem órfão, pendentes, publicado, tentativas |
-| `AplicarRemotoTest` | 9 | LWW (novo/antigo/empate), sem outbox, sem validação, exclusão remota, FK ausente |
-| **Total** | **116** | 0 falhas |
+| `AplicarRemotoTest` | 10 | LWW (novo/antigo/empate), sem outbox, sem validação, exclusão remota, FK ausente, recebimento só quando aplica |
+| `AplicadorSqliteTest` | 8 | aplicado/descartado, alvará na tabela própria, exclusão lógica, falha recuperável × definitiva, dono do banco |
+| `RepositorioRecebimentosTest` | 4 | contar/listar só o que chegou depois de um instante, último instante nulo, limpeza, limite inválido |
+| `ProvedorAplicadorSqliteTest` | 2 | criação pelo `ServiceLoader` com `canteiro.db.url`; limpeza dos recebimentos antigos |
+| **Total** | **131** | 0 falhas |
 
-Cobertura (JaCoCo, `mvn -pl persistencia-orm verify`): **94,1 % das linhas** e 77,5 % dos ramos do módulo
-(repositórios 99,2 %, persisters e mappers 100 %, outbox 84,6 %, modelo 95,7 %, `Banco` 71,8 %).
+Cobertura (JaCoCo, `mvn -pl persistencia-orm verify`): **93,6 % das linhas** e 79,0 % dos ramos do módulo
+(repositórios 99,2 %, persisters e mappers 100 %, sincronização 86,5 %, outbox 84,6 %, modelo 95,5 %, `Banco` 71,8 %).

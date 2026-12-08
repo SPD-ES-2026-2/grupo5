@@ -12,6 +12,7 @@ persistencia-orm/
 ├── repositorio/  RepositorioBase<E, D> + um repositório por entidade + fachada Repositorios
 ├── mapper/       Entidade ↔ DTO (um mapper por entidade)
 ├── outbox/       RepositorioOutbox, GravadorOutbox
+├── sincronizacao/ AplicadorSqlite, ProvedorAplicadorSqlite, RepositorioRecebimentos (etapa 2)
 └── Banco         (fábrica do ConnectionSource, criação de tabelas, transações)
 ```
 
@@ -64,6 +65,7 @@ persistencia-orm/
 | `Material` | `material` | `ForeignCollection<Consumo>` |
 | `Consumo` | `consumo` | **associativa N:M**: `foreign` para `material` e `etapa` + `quantidade`, `custo_unitario_na_data` |
 | `RegistroOutbox` | `outbox` | ver abaixo |
+| `RecebimentoRemoto` | `recebimento_remoto` | `entidade`, `registro_id`, `excluido`, `recebido_em` (índice); não sincronizável — só alimenta o aviso do desktop |
 
 Enums: `dataType = DataType.ENUM_STRING`. Nomes de coluna em `snake_case`.
 ORMLite não tem `@ManyToMany`: as tabelas associativas são classes explícitas, o que é desejável aqui
@@ -102,7 +104,9 @@ Os repositórios são obtidos pela fachada `Repositorios` (`new Repositorios(ban
 | `boolean aplicarRemoto(D)` / `boolean aplicarRemoto(E)` | **usado só pelo integrador**: upsert sem validar e sem gerar outbox, respeitando "última escrita vence" (aplica se não existir ou se `atualizadoEm` remoto `>=` local — empate favorece BD2); devolve `false` e loga quando descarta |
 
 O `atualizadoEm` remoto vem no próprio DTO, por isso `aplicarRemoto` não recebe um `Instant` à parte; o retorno
-`boolean` permite ao integrador contar e logar descartes. Carimbos de tempo são truncados em milissegundos (a
+`boolean` permite ao integrador contar e logar descartes. Quando aplica, `aplicarRemoto` grava também, na mesma
+transação, uma linha em `recebimento_remoto` (o desktop usa essa tabela para avisar "alterações recebidas do
+escritório"). Carimbos de tempo são truncados em milissegundos (a
 precisão do MongoDB) e `atualizadoEm` sempre cresce a cada escrita do mesmo registro.
 
 Consultas específicas (exemplos obrigatórios):
@@ -139,6 +143,23 @@ A publicação (ler pendentes → `PUBLISH` → marcar `publicado_em`) é feita 
 (etapa 1: implementação simples, executada por um `ScheduledExecutorService` a cada 10 s; se o Redis estiver
 fora, apenas incrementa `tentativas` e tenta depois — é exatamente o cenário offline do canteiro).
 
+## Aplicador do SQLite (etapa 2)
+
+`AplicadorSqlite` implementa a interface `Aplicador` de `comum` (ver `sincronizacao.md` §4) sobre os repositórios
+deste módulo e é registrado para o `ServiceLoader` em
+`META-INF/services/br.ufg.inf.canteiro.comum.sincronizacao.ProvedorAplicador` (`ProvedorAplicadorSqlite`, banco
+`BD1`, URL em `canteiro.db.url` — o mesmo arquivo do desktop). O integrador o recebe como dependência `runtime`.
+
+| Situação | Resultado |
+|---|---|
+| evento do escritório (`BD2`) mais novo ou empatado | `APLICADO` via `aplicarRemoto` (sem outbox, com recebimento) |
+| evento mais antigo que o registro local | `DESCARTADO_LWW` |
+| falha do banco (`PersistenciaException`: banco ocupado, FK de pai ainda inexistente, índice único) | falha **recuperável** — o integrador tenta de novo |
+| evento de origem `BD1`, dados ilegíveis, sem `id` ou sem `atualizadoEm` | falha **definitiva** — mensagens mortas |
+
+`RepositorioRecebimentos`: `registrar`, `contarDepoisDe(instante)`, `listarDepoisDe`, `ultimoInstante`,
+`limparAntesDe` (o provedor apaga os recebimentos com mais de 7 dias ao criar o aplicador).
+
 ## Testes mínimos
 
 Todos com SQLite em arquivo temporário (`@TempDir`), um banco novo por teste.
@@ -151,5 +172,8 @@ Todos com SQLite em arquivo temporário (`@TempDir`), um banco novo por teste.
 - `RepositorioConsumoTest` — `custoUnitarioNaData` é snapshot (mudar o material não altera o consumo).
 - `ExclusaoCascataTest` — excluir obra marca alvará, etapas, ocorrências, consumos e alocações.
 - `OutboxTest` — cada escrita gera exatamente um registro; rollback da transação não deixa outbox órfão.
-- `AplicarRemotoTest` — evento mais antigo que o registro local é ignorado; mais novo sobrescreve; não gera outbox.
+- `AplicarRemotoTest` — evento mais antigo que o registro local é ignorado; mais novo sobrescreve; não gera outbox;
+  recebimento registrado só quando aplica.
+- `AplicadorSqliteTest` — aplicado/descartado, alvará na tabela própria, exclusão lógica, falha recuperável × definitiva.
+- `RepositorioRecebimentosTest`, `ProvedorAplicadorSqliteTest` — contagem após um instante, limpeza; criação pelo `ServiceLoader`.
 - `MapperTest`: ida e volta entidade → DTO → entidade preserva todos os campos.
