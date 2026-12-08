@@ -38,6 +38,7 @@ Requisitos: JDK 21, Maven 3.9+, Docker. Detalhes em [docs/05-instalacao-e-execuc
 |---|---|
 | `comum` | DTOs, enums, regras de domínio e contrato de eventos compartilhados |
 | `persistencia-orm` | Mapeamento ORMLite/SQLite, DAOs e outbox |
+| `persistencia-odm` | Mapeamento objeto-documento com o driver do MongoDB, usado pelo integrador |
 | `desktop` | Aplicação JavaFX (MVC) |
 | `api` | API REST Spring Boot + MongoDB |
 | `integrador` | Sincronização bidirecional via Redis Pub/Sub: idempotência, última escrita vence, reprocessamento e mensagens mortas |
