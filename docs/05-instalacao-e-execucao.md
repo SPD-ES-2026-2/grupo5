@@ -28,30 +28,38 @@ O Compose usa o MongoDB 8 por padrão; para usar o 7, defina a versão ao subir:
 | API | `mvn -pl api spring-boot:run` | http://localhost:8080/api · Swagger em `/swagger-ui.html` |
 | API (jar) | `java -jar api/target/canteiro-api-1.0.0-SNAPSHOT.jar` | jar executável gerado pelo `mvn install` |
 | Desktop | `mvn -pl desktop javafx:run` | banco em `~/.canteiro/canteiro.sqlite` |
-| Integrador | `mvn -pl integrador exec:java` | assina `crud-channel` e mostra os eventos no log |
+| Integrador | `mvn -pl integrador exec:java` | assina `crud-channel` e aplica cada evento no banco oposto (SQLite ↔ MongoDB) |
+| Integrador — mensagens mortas | `mvn -pl integrador exec:java -Dexec.args=mensagens-mortas` | lista os eventos que esgotaram as tentativas |
+| Integrador — reprocessar mortas | `mvn -pl integrador exec:java -Dexec.args=reprocessar-mortas` | devolve as mensagens mortas para a fila de reprocessamento |
 
 ### Configuração
 
 | Propriedade | Padrão | Onde |
 |---|---|---|
-| `canteiro.db.url` | `jdbc:sqlite:${user.home}/.canteiro/canteiro.sqlite` | desktop, integrador (`-D...`) |
+| `canteiro.db.url` | `jdbc:sqlite:${user.home}/.canteiro/canteiro.sqlite` | desktop, integrador (`-D...`) — os dois precisam apontar para o **mesmo arquivo** |
+| `canteiro.mongo.uri` | `mongodb://localhost:27017/canteiro` | integrador (`-D...`; variável `CANTEIRO_MONGO_URI`) — o mesmo banco da API |
 | `canteiro.redis.url` | `redis://localhost:6379` | desktop, integrador (`-D...`), api (`application.yml`; variável `CANTEIRO_REDIS_URL`) |
 | `spring.mongodb.uri` | `mongodb://localhost:27017/canteiro` | api (`application.yml`; variável `CANTEIRO_MONGO_URI`) |
 
 ### Roteiro de demonstração
 
-1. Suba Mongo, Redis, a API e o integrador.
-2. No desktop, crie uma obra com alvará, duas etapas e uma alocação; veja os eventos no log do integrador.
-3. Pare o Redis (`docker compose stop redis`), registre uma ocorrência no desktop; a barra de status mostra
-   "1 evento pendente".
-4. Suba o Redis de novo: o outbox é publicado automaticamente.
-5. Chame `GET /api/obras/{id}/resumo` (arquivo `docs/api/canteiro.http`).
+1. Suba Mongo, Redis, a API, o integrador e o desktop.
+2. No desktop, crie uma obra com alvará, duas etapas e uma alocação; o log do integrador mostra
+   `[BD1 → BD2] CREATE Obra id=… — aplicado` e `GET /api/obras/{id}` já devolve a obra.
+3. Pela API, altere o alvará ou uma etapa (arquivo `docs/api/canteiro.http`); o log mostra `[BD2 → BD1] …` e o
+   desktop exibe "1 alteração recebida do escritório · Atualizar tela".
+4. Pare o integrador (Ctrl+C) e edite algo no desktop: a barra de status mostra "Integrador offline · 1 evento
+   pendente". Suba o integrador de novo: o evento é entregue na rodada seguinte do outbox.
+5. Pare o Redis (`docker compose stop redis`), registre uma ocorrência no desktop ("Redis offline"); suba o
+   Redis de novo e o outbox é publicado automaticamente.
+6. Conflito: com o integrador parado, edite a mesma etapa no desktop e, depois, pela API; ao subir o integrador,
+   a edição mais recente vence nos dois bancos e o log registra o descarte da mais antiga.
 
 ## 5.4 Testes
 
 ```bash
 mvn test                        # testes unitários (não precisam de Docker)
-mvn -Pintegracao verify         # + testes com Testcontainers (precisam de Docker)
+mvn -Pintegracao verify         # + testes com Testcontainers, inclusive os ponta a ponta (precisam de Docker)
 mvn -pl persistencia-orm test   # um módulo só
 ```
 
@@ -70,10 +78,12 @@ Relatório de cobertura (JaCoCo, gerado no `verify`): `<modulo>/target/site/jaco
 ```
 canteiro/
 ├── comum/              núcleo compartilhado (regras, DTOs, eventos)
-├── persistencia-orm/   ORMLite + SQLite
+├── persistencia-orm/   ORMLite + SQLite (e o aplicador do SQLite usado pelo integrador)
+├── persistencia-odm/   driver do MongoDB (aplicador do MongoDB usado pelo integrador)
 ├── desktop/            JavaFX (MVC)
 ├── api/                Spring Boot + MongoDB
-├── integrador/         Redis Pub/Sub (Lettuce)
+├── integrador/         Redis Pub/Sub (Lettuce): idempotência, última escrita vence, reprocessamento
+├── testes-e2e/         testes ponta a ponta da sincronização (Testcontainers)
 ├── docs/               documentação (seções 1–6, specs, diagramas)
 ├── docker-compose.yml
 └── pom.xml

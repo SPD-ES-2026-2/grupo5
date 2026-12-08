@@ -10,11 +10,11 @@ node "Máquina do canteiro (offline)" {
 }
 
 package "comum (biblioteca)" {
-  [regras · DTOs · EventoSincronizacao · GsonFactory] as DOM
+  [regras · DTOs · EventoSincronizacao · GsonFactory\nSPI Aplicador] as DOM
 }
 
 node "Barramento de eventos" {
-  queue "Redis\nPub/Sub crud-channel\nlistas retry / dlq" as REDIS
+  queue "Redis\nPub/Sub crud-channel\nretry (zset) · dlq · idempotência" as REDIS
 }
 
 node "Escritório" {
@@ -22,20 +22,24 @@ node "Escritório" {
   database "MongoDB\ncanteiro" as MONGO
 }
 
+[persistencia-odm\ndriver MongoDB] as ODM
+
 actor "Cliente HTTP\n(painel web, Postman)" as CLIENTE
 
 UI --> ORM
 ORM --> SQLITE
-INT --> ORM : aplicarRemoto
+INT --> ORM : AplicadorSqlite\n(ServiceLoader)
 API --> MONGO
 CLIENTE --> API : REST/JSON
 UI ..> REDIS : PublicadorOutbox\nPUBLISH
 API ..> REDIS : PublicadorEventos\nPUBLISH
 REDIS ..> INT : SUBSCRIBE
-INT --> MONGO : AplicadorMongo
+INT --> ODM : AplicadorMongo\n(ServiceLoader)
+ODM --> MONGO
 
 UI ..> DOM : usa
 ORM ..> DOM : usa
 API ..> DOM : usa
 INT ..> DOM : usa
+ODM ..> DOM : usa
 @enduml
