@@ -57,4 +57,4 @@ Relatório de cobertura: `comum/target/site/jacoco/index.html`.
 | `EventoSincronizacaoTest` | 17 | ida e volta do evento para as 8 entidades; formato do tutorial; JSON inválido |
 | `FalhaAplicacaoExceptionTest` | 2 | falha recuperável × definitiva, mensagem e causa |
 | `AplicadorTest` | 1 | `close()` padrão do aplicador não faz nada |
-| **Total** | **113** | cobertura de linhas: **91,7%** (meta ≥ 70%) |
+| **Total** | **113** | cobertura de linhas: **91,9%** (meta ≥ 70%) |
