@@ -10,6 +10,7 @@ e pelo `integrador`. Concentra tudo que precisa ser **igual** nos dois lados da 
 | `erro` | `ValidacaoException` (erros por campo), `RegraDeNegocioException`, `EntidadeNaoEncontradaException` e o `ColetorErros` |
 | `evento` | Contrato de sincronização: `EventoSincronizacao`, `TipoOperacao`, `Origem`, `NomesEntidade`, `CanalRedis` |
 | `json` | `GsonFactory`: `Instant` em ISO-8601, `LocalDate` em `yyyy-MM-dd`, `BigDecimal` como texto |
+| `sincronizacao` | SPI dos aplicadores usados pelo integrador: `Aplicador`, `ProvedorAplicador`, `ResultadoAplicacao`, `FalhaAplicacaoException` |
 
 Especificação: [`docs/specs/comum.md`](../docs/specs/comum.md) · regras: [`docs/specs/modelo-de-dominio.md`](../docs/specs/modelo-de-dominio.md).
 
@@ -54,4 +55,6 @@ Relatório de cobertura: `comum/target/site/jacoco/index.html`.
 | `CalculadoraResumoObraTest` | 3 | obra sem etapas, com etapas, ignorando excluídos |
 | `GsonFactoryTest` | 11 | ida e volta de cada DTO; formatos de data e decimal; nulos explícitos |
 | `EventoSincronizacaoTest` | 17 | ida e volta do evento para as 8 entidades; formato do tutorial; JSON inválido |
-| **Total** | **110** | cobertura de linhas: **91,7%** (meta ≥ 70%) |
+| `FalhaAplicacaoExceptionTest` | 2 | falha recuperável × definitiva, mensagem e causa |
+| `AplicadorTest` | 1 | `close()` padrão do aplicador não faz nada |
+| **Total** | **113** | cobertura de linhas: **91,7%** (meta ≥ 70%) |
