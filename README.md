@@ -39,4 +39,4 @@ Requisitos: JDK 21, Maven 3.9+, Docker. Detalhes em [docs/05-instalacao-e-execuc
 | `persistencia-orm` | Mapeamento ORMLite/SQLite, DAOs e outbox |
 | `desktop` | Aplicação JavaFX (MVC) |
 | `api` | API REST Spring Boot + MongoDB |
-| `integrador` | Sincronização via Redis Pub/Sub (etapa 2) |
+| `integrador` | Sincronização bidirecional via Redis Pub/Sub: idempotência, última escrita vence, reprocessamento e mensagens mortas |
