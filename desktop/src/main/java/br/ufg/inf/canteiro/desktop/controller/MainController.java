@@ -13,6 +13,7 @@ import javafx.scene.control.ToggleButton;
 import javafx.scene.control.ToggleGroup;
 import javafx.scene.control.Tooltip;
 import javafx.scene.layout.BorderPane;
+import javafx.scene.layout.HBox;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
 import javafx.util.Duration;
@@ -22,9 +23,10 @@ import org.slf4j.LoggerFactory;
 import java.time.ZoneId;
 
 /**
- * Controller da janela principal ({@code MainView}): menu lateral, área central onde as telas são trocadas e
- * barra de status da sincronização ("3 eventos pendentes · Redis offline"), atualizada a cada
- * {@value #INTERVALO_STATUS_SEGUNDOS} segundos sem bloquear a interface.
+ * Controller da janela principal ({@code MainView}): menu lateral, área central onde as telas são trocadas,
+ * barra de status da sincronização ("Redis online · Integrador offline · 3 eventos pendentes") e aviso de
+ * alterações recebidas do escritório ("2 alterações recebidas do escritório · Atualizar tela"). Ambos são
+ * atualizados a cada {@value #INTERVALO_STATUS_SEGUNDOS} segundos sem bloquear a interface.
  */
 public class MainController extends ControladorBase {
 
@@ -54,12 +56,21 @@ public class MainController extends ControladorBase {
     @FXML
     private Label lblRedis;
     @FXML
+    private Region indicadorIntegrador;
+    @FXML
+    private Label lblIntegrador;
+    @FXML
+    private HBox avisoRecebidos;
+    @FXML
+    private Label lblRecebidos;
+    @FXML
     private Label lblPendentes;
     @FXML
     private Label lblUltimaRodada;
 
     private Timeline atualizacaoStatus;
     private boolean consultandoStatus;
+    private boolean consultandoRecebidos;
 
     /**
      * Cria o controller.
@@ -101,6 +112,25 @@ public class MainController extends ControladorBase {
         ctx.navegacao().irParaObras();
     }
 
+    /**
+     * Recarrega a tela exibida com os dados recebidos do escritório e esconde o aviso.
+     */
+    @FXML
+    public void atualizarTela() {
+        ctx.recebimentos().marcarVistos();
+        mostrarAviso(0);
+        ctx.navegacao().recarregar();
+    }
+
+    /**
+     * Esconde o aviso de alterações recebidas sem recarregar a tela.
+     */
+    @FXML
+    public void dispensarAviso() {
+        ctx.recebimentos().marcarVistos();
+        mostrarAviso(0);
+    }
+
     /** Exibe o painel. */
     @FXML
     public void irParaPainel() {
@@ -136,6 +166,7 @@ public class MainController extends ControladorBase {
     }
 
     private void atualizarStatus() {
+        atualizarRecebidos();
         if (consultandoStatus) {
             return;
         }
@@ -150,16 +181,41 @@ public class MainController extends ControladorBase {
         });
     }
 
+    private void atualizarRecebidos() {
+        if (consultandoRecebidos) {
+            return;
+        }
+        consultandoRecebidos = true;
+        ctx.tarefas().executar(() -> ctx.recebimentos().contarNovos(), novos -> {
+            consultandoRecebidos = false;
+            mostrarAviso(novos);
+        }, erro -> {
+            consultandoRecebidos = false;
+            LOG.warn("Não foi possível consultar as alterações recebidas: {}", erro.getMessage());
+        });
+    }
+
+    private void mostrarAviso(long novos) {
+        boolean visivel = novos > 0;
+        avisoRecebidos.setVisible(visivel);
+        avisoRecebidos.setManaged(visivel);
+        lblRecebidos.setText(Formatadores.recebidas(novos));
+    }
+
     private void exibir(StatusSincronizacao status) {
         lblPendentes.setText(Formatadores.pendentes(status.pendentes()));
         indicadorRedis.getStyleClass().removeAll("online", "offline");
+        indicadorIntegrador.getStyleClass().removeAll("online", "offline");
         if (status.ultimaRodada() == null) {
             lblRedis.setText("Verificando Redis…");
+            lblIntegrador.setText("Verificando integrador…");
             lblUltimaRodada.setText("");
             return;
         }
         indicadorRedis.getStyleClass().add(status.redisOnline() ? "online" : "offline");
         lblRedis.setText(status.redisOnline() ? "Redis online" : "Redis offline");
+        indicadorIntegrador.getStyleClass().add(status.integradorOnline() ? "online" : "offline");
+        lblIntegrador.setText(status.integradorOnline() ? "Integrador online" : "Integrador offline");
         lblUltimaRodada.setText("Última sincronização: "
                 + Formatadores.hora(status.ultimaRodada(), ZoneId.systemDefault())
                 + (status.publicadosNaUltimaRodada() > 0

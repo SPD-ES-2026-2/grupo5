@@ -48,6 +48,7 @@ public class Navegacao {
     private final Callback<Class<?>, Object> fabrica;
     private final ObjectProperty<Secao> secao = new SimpleObjectProperty<>();
     private StackPane area;
+    private Runnable telaAtual;
 
     /**
      * Cria a navegação.
@@ -156,30 +157,49 @@ public class Navegacao {
         return controller;
     }
 
+    /**
+     * Recarrega a tela exibida, relendo os dados do banco (usado depois de chegarem alterações do escritório).
+     * Formulários de cadastro novo não são recarregados, para não perder o que já foi digitado.
+     *
+     * @return {@code true} se havia uma tela recarregável
+     */
+    public boolean recarregar() {
+        if (telaAtual == null) {
+            return false;
+        }
+        telaAtual.run();
+        return true;
+    }
+
     // ------------------------------------------------------------------ atalhos
 
     /** Exibe a lista de obras. */
     public void irParaObras() {
+        telaAtual = this::irParaObras;
         exibir("ObrasListaView.fxml", Secao.OBRAS);
     }
 
     /** Exibe o cadastro de funcionários. */
     public void irParaFuncionarios() {
+        telaAtual = this::irParaFuncionarios;
         exibir("FuncionariosView.fxml", Secao.FUNCIONARIOS);
     }
 
     /** Exibe o cadastro de materiais. */
     public void irParaMateriais() {
+        telaAtual = this::irParaMateriais;
         exibir("MateriaisView.fxml", Secao.MATERIAIS);
     }
 
     /** Exibe o painel de resumo. */
     public void irParaPainel() {
+        telaAtual = this::irParaPainel;
         exibir("PainelView.fxml", Secao.PAINEL);
     }
 
     /** Abre o formulário de uma obra nova. */
     public void novaObra() {
+        telaAtual = null;
         ObraDetalheController c = exibir("ObraDetalheView.fxml", Secao.OBRAS);
         c.novaObra();
     }
@@ -191,6 +211,7 @@ public class Navegacao {
      * @param aba    aba inicial ({@link ObraDetalheController#ABA_DADOS}, {@code ABA_ETAPAS}...)
      */
     public void abrirObra(String obraId, String aba) {
+        telaAtual = () -> abrirObra(obraId, aba);
         ObraDetalheController c = exibir("ObraDetalheView.fxml", Secao.OBRAS);
         c.abrir(obraId, aba);
     }
@@ -202,6 +223,7 @@ public class Navegacao {
      * @param etapaId id da etapa ({@code null} para nova)
      */
     public void abrirEtapa(String obraId, String etapaId) {
+        telaAtual = etapaId == null ? null : () -> abrirEtapa(obraId, etapaId);
         EtapaDetalheController c = exibir("EtapaDetalheView.fxml", Secao.OBRAS);
         c.abrir(obraId, etapaId);
     }

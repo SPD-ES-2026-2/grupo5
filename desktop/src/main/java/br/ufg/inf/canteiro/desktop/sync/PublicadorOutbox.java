@@ -23,6 +23,11 @@ import java.util.concurrent.TimeUnit;
  * {@link CanalRedis#CRUD} e marca o registro como publicado. Se o Redis falhar, registra um aviso, incrementa as
  * tentativas do registro, mantém-no pendente e encerra a rodada (a ordem dos eventos é preservada). A interface
  * nunca espera pelo Redis: ela só consulta {@link #status()}.</p>
+ *
+ * <p>O Pub/Sub do Redis não guarda mensagens: um {@code PUBLISH} sem assinantes (resposta {@code 0}) se perde.
+ * Por isso, quando ninguém escuta o canal (integrador fora do ar), o evento é tratado como não entregue: fica
+ * pendente no outbox, a rodada é encerrada e a barra de status mostra "Integrador offline". Quando o integrador
+ * volta, a rodada seguinte entrega tudo, em ordem.</p>
  */
 public class PublicadorOutbox implements AutoCloseable {
 
@@ -39,6 +44,7 @@ public class PublicadorOutbox implements AutoCloseable {
     private ScheduledExecutorService agendador;
 
     private volatile boolean redisOnline;
+    private volatile boolean integradorOnline;
     private volatile Instant ultimaRodada;
     private volatile int publicadosNaUltimaRodada;
 
@@ -90,18 +96,31 @@ public class PublicadorOutbox implements AutoCloseable {
         List<RegistroOutbox> pendentes = outbox.listarPendentes(LIMITE_POR_RODADA);
         int publicados = 0;
         boolean online;
+        boolean integrador;
         if (pendentes.isEmpty()) {
             online = redis.disponivel();
+            integrador = online && haAssinantes();
         } else {
             online = true;
+            integrador = true;
             for (RegistroOutbox registro : pendentes) {
+                long receptores;
                 try {
-                    redis.publicar(CanalRedis.CRUD, registro.getPayload());
+                    receptores = redis.publicar(CanalRedis.CRUD, registro.getPayload());
                 } catch (RuntimeException e) {
                     LOG.warn("Redis indisponível; {} evento(s) continuam pendentes no outbox ({})",
                             pendentes.size() - publicados, e.getMessage());
                     outbox.incrementarTentativas(registro.getId());
                     online = false;
+                    integrador = false;
+                    break;
+                }
+                if (receptores == 0) {
+                    // ninguém escutava o canal: a mensagem se perdeu no Redis, então o evento continua pendente
+                    LOG.warn("Nenhum assinante em {} (integrador fora do ar?); {} evento(s) continuam pendentes",
+                            CanalRedis.CRUD, pendentes.size() - publicados);
+                    outbox.incrementarTentativas(registro.getId());
+                    integrador = false;
                     break;
                 }
                 outbox.marcarPublicado(registro.getId());
@@ -112,6 +131,7 @@ public class PublicadorOutbox implements AutoCloseable {
             }
         }
         redisOnline = online;
+        integradorOnline = integrador;
         ultimaRodada = relogio.instant();
         publicadosNaUltimaRodada = publicados;
         return publicados;
@@ -136,12 +156,22 @@ public class PublicadorOutbox implements AutoCloseable {
     }
 
     /**
+     * Indica se o integrador escutava o canal na última rodada.
+     *
+     * @return {@code true} se havia ao menos um assinante
+     */
+    public boolean isIntegradorOnline() {
+        return integradorOnline;
+    }
+
+    /**
      * Situação atual para a barra de status (consulta a quantidade de pendentes no banco).
      *
      * @return situação da sincronização
      */
     public StatusSincronizacao status() {
-        return new StatusSincronizacao(contarPendentes(), redisOnline, ultimaRodada, publicadosNaUltimaRodada);
+        return new StatusSincronizacao(contarPendentes(), redisOnline, integradorOnline, ultimaRodada,
+                publicadosNaUltimaRodada);
     }
 
     /**
@@ -167,6 +197,15 @@ public class PublicadorOutbox implements AutoCloseable {
             LOG.info("Publicador do outbox parado");
         }
         redis.close();
+    }
+
+    private boolean haAssinantes() {
+        try {
+            return redis.assinantes(CanalRedis.CRUD) > 0;
+        } catch (RuntimeException e) {
+            LOG.debug("Não foi possível contar os assinantes de {}: {}", CanalRedis.CRUD, e.getMessage());
+            return false;
+        }
     }
 
     private void rodadaSegura() {

@@ -314,6 +314,21 @@ public final class Formatadores {
         return pendentes == 1 ? "1 evento pendente" : pendentes + " eventos pendentes";
     }
 
+    /**
+     * Texto do aviso de alterações recebidas do escritório ("1 alteração recebida do escritório",
+     * "3 alterações recebidas do escritório").
+     *
+     * @param recebidas quantidade de alterações
+     * @return texto do aviso (vazio se não houver alterações)
+     */
+    public static String recebidas(long recebidas) {
+        if (recebidas <= 0) {
+            return "";
+        }
+        return recebidas == 1 ? "1 alteração recebida do escritório"
+                : recebidas + " alterações recebidas do escritório";
+    }
+
     private static DecimalFormat formato(String padrao) {
         DecimalFormat formato = new DecimalFormat(padrao, DecimalFormatSymbols.getInstance(PT_BR));
         formato.setParseBigDecimal(true);

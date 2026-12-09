@@ -123,4 +123,12 @@ class FormatadoresTest {
         assertThat(Formatadores.pendentes(1)).isEqualTo("1 evento pendente");
         assertThat(Formatadores.pendentes(3)).isEqualTo("3 eventos pendentes");
     }
+
+    @Test
+    @DisplayName("descreve as alterações recebidas do escritório")
+    void deveDescreverRecebidas() {
+        assertThat(Formatadores.recebidas(0)).isEmpty();
+        assertThat(Formatadores.recebidas(1)).isEqualTo("1 alteração recebida do escritório");
+        assertThat(Formatadores.recebidas(4)).isEqualTo("4 alterações recebidas do escritório");
+    }
 }
