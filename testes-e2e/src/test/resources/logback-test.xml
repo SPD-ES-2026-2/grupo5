@@ -1,0 +1,15 @@
+<configuration>
+    <!-- Testes ponta a ponta: mostra o log do projeto para acompanhar a sincronização -->
+    <appender name="CONSOLE" class="ch.qos.logback.core.ConsoleAppender">
+        <encoder>
+            <pattern>%d{HH:mm:ss.SSS} %-5level %logger{0} - %msg%n</pattern>
+        </encoder>
+    </appender>
+    <!-- o integrador registra cada evento aplicado ("[BD1 → BD2] INSERT Obra ...") -->
+    <logger name="br.ufg.inf.canteiro" level="INFO"/>
+    <logger name="org.testcontainers" level="WARN"/>
+    <logger name="org.mongodb.driver" level="WARN"/>
+    <root level="WARN">
+        <appender-ref ref="CONSOLE"/>
+    </root>
+</configuration>
