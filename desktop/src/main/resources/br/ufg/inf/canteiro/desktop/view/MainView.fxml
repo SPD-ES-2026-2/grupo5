@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 
+<?import javafx.scene.control.Button?>
 <?import javafx.scene.control.Label?>
 <?import javafx.scene.control.ToggleButton?>
 <?import javafx.scene.control.ToggleGroup?>
@@ -64,13 +65,25 @@
     </left>
 
     <center>
-        <StackPane fx:id="area" styleClass="area-conteudo"/>
+        <VBox>
+            <HBox fx:id="avisoRecebidos" styleClass="aviso-recebidos" visible="false" managed="false">
+                <Label fx:id="lblRecebidos" styleClass="aviso-recebidos-texto"/>
+                <Region HBox.hgrow="ALWAYS"/>
+                <Button text="Atualizar tela" styleClass="botao-primario"
+                        onAction="#atualizarTela"/>
+                <Button text="Dispensar" onAction="#dispensarAviso"/>
+            </HBox>
+            <StackPane fx:id="area" styleClass="area-conteudo" VBox.vgrow="ALWAYS"/>
+        </VBox>
     </center>
 
     <bottom>
         <HBox styleClass="barra-status">
             <Region fx:id="indicadorRedis" styleClass="indicador"/>
             <Label fx:id="lblRedis" text="Verificando Redis…"/>
+            <Label text="·"/>
+            <Region fx:id="indicadorIntegrador" styleClass="indicador"/>
+            <Label fx:id="lblIntegrador" text="Verificando integrador…"/>
             <Label text="·"/>
             <Label fx:id="lblPendentes" text="—"/>
             <Region HBox.hgrow="ALWAYS"/>

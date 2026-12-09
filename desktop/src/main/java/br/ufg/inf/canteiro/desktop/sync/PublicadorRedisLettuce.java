@@ -78,6 +78,17 @@ public class PublicadorRedisLettuce implements PublicadorRedis {
     }
 
     @Override
+    public synchronized long assinantes(String canal) {
+        try {
+            Long quantidade = conexao().sync().pubsubNumsub(canal).get(canal);
+            return quantidade == null ? 0 : quantidade;
+        } catch (RuntimeException e) {
+            descartarConexao();
+            throw new RedisIndisponivelException("Falha ao consultar o Redis " + url + ": " + e.getMessage(), e);
+        }
+    }
+
+    @Override
     public synchronized boolean disponivel() {
         try {
             return "PONG".equalsIgnoreCase(conexao().sync().ping());

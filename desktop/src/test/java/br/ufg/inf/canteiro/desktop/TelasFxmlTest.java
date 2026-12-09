@@ -147,6 +147,23 @@ class TelasFxmlTest {
         assertThat(ctx.navegacao().secaoProperty().get()).isEqualTo(Navegacao.Secao.MATERIAIS);
     }
 
+    @Test
+    @DisplayName("recarregar refaz a tela atual, exceto formulários de cadastro novo")
+    void deveRecarregarTelaAtualQuandoNaoForCadastroNovo() throws Exception {
+        StackPane area = new StackPane();
+        boolean[] resultados = naThreadFx(() -> {
+            ctx.navegacao().definirArea(area);
+            boolean antes = ctx.navegacao().recarregar();
+            ctx.navegacao().irParaMateriais();
+            Object telaAntiga = area.getChildren().get(0);
+            boolean materiais = ctx.navegacao().recarregar() && area.getChildren().get(0) != telaAntiga;
+            ctx.navegacao().novaObra();
+            boolean novaObra = ctx.navegacao().recarregar();
+            return new boolean[]{antes, materiais, novaObra};
+        });
+        assertThat(resultados).containsExactly(false, true, false);
+    }
+
     private static <T> T naThreadFx(java.util.concurrent.Callable<T> acao) throws Exception {
         AtomicReference<T> resultado = new AtomicReference<>();
         CompletableFuture<Void> feito = new CompletableFuture<>();
@@ -166,6 +183,11 @@ class TelasFxmlTest {
     private static final class RedisDesligado implements PublicadorRedis {
         @Override
         public long publicar(String canal, String mensagem) {
+            throw new IllegalStateException("offline");
+        }
+
+        @Override
+        public long assinantes(String canal) {
             throw new IllegalStateException("offline");
         }
 

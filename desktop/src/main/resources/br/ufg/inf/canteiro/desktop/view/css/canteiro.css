@@ -171,6 +171,21 @@
     -fx-background-color: -c-perigo;
 }
 
+/* aviso de alterações recebidas do escritório (acima da área central) */
+.aviso-recebidos {
+    -fx-background-color: #eff6ff;
+    -fx-border-color: transparent transparent #bfdbfe transparent;
+    -fx-border-width: 0 0 1 0;
+    -fx-padding: 8 16 8 16;
+    -fx-spacing: 10;
+    -fx-alignment: center-left;
+}
+
+.aviso-recebidos-texto {
+    -fx-text-fill: -c-info;
+    -fx-font-weight: bold;
+}
+
 /* ------------------------------------------------------------------ cartões */
 
 .cartao {

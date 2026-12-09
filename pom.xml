@@ -19,6 +19,7 @@
         <module>desktop</module>
         <module>integrador</module>
         <module>api</module>
+        <module>testes-e2e</module>
     </modules>
 
     <properties>

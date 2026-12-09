@@ -15,6 +15,7 @@ desktop/
 ├── view/                    (resources: *.fxml, css/canteiro.css, ícones)
 ├── Contexto.java            (raiz de composição: cria Banco, Repositorios, services, publicador; fábrica de controllers)
 ├── sync/PublicadorOutbox    (lê outbox pendente → publica no Redis → marca publicado)
+├── sync/MonitorRecebimentos (conta as alterações recebidas do escritório para o aviso da janela — etapa 2)
 └── util/                    (Alertas, Formatadores pt-BR de data/moeda, Navegacao, Tarefas (Task em segundo plano),
                               LeitorFormulario/ValidacaoFormulario (erros por campo), Componentes, VisaoResumo)
 ```
@@ -30,7 +31,7 @@ Regras:
 
 | Tela (FXML) | Conteúdo | Operações |
 |---|---|---|
-| `MainView` | Menu lateral (Obras, Funcionários, Materiais, Painel) + área central + barra de status de sincronização ("3 eventos pendentes · Redis offline") | navegação |
+| `MainView` | Menu lateral (Obras, Funcionários, Materiais, Painel) + área central + barra de status de sincronização ("Redis online · Integrador offline · 3 eventos pendentes") + aviso "N alterações recebidas do escritório · Atualizar tela" (etapa 2) | navegação |
 | `ObrasListaView` | `TableView` de obras (nome, cidade/UF, status, % geral, alvará) + busca por nome + filtro de status | novo, editar, excluir |
 | `ObraDetalheView` | `TabPane`: **Dados** (formulário) · **Alvará** (1:1) · **Etapas** (tabela, 1:N) · **Equipe** (alocações, N:M) · **Resumo** | CRUD de cada aba |
 | `EtapaDetalheView` | Formulário da etapa + `Slider`/spinner de percentual + abas **Ocorrências** (1:N) e **Materiais consumidos** (N:M) | CRUD de ocorrência e consumo |
@@ -54,10 +55,23 @@ Prioridade para a etapa 1: Obras (com Alvará e Etapas), Funcionários, Materiai
 - Endereço do Redis: propriedade `canteiro.redis.url` (padrão `redis://localhost:6379`).
 - Receber eventos remotos é papel do **integrador** (etapa 2), não do desktop.
 
+## Sincronização no desktop (etapa 2)
+
+- `PUBLISH` com resposta `0` (nenhum assinante no canal) significa **integrador fora do ar**: o Pub/Sub descartou
+  a mensagem, então o evento continua pendente (incrementa `tentativas`) e a rodada para. Com o outbox vazio, o
+  publicador consulta `PUBSUB NUMSUB crud-channel`. A barra mostra "Integrador online/offline" ao lado do Redis.
+- O integrador grava `recebimento_remoto` a cada registro do escritório aplicado no SQLite. O `MainController`
+  consulta `MonitorRecebimentos` a cada 3 s (fora da thread da interface) e, se houver novidades desde a última
+  vez que o usuário as viu, mostra o aviso com **Atualizar tela** (recarrega a tela atual pela `Navegacao`) e
+  **Dispensar**. As telas não são recarregadas sozinhas; formulários de cadastro novo não são recarregados, para
+  não perder o que foi digitado. Só contam os recebimentos posteriores à abertura do programa.
+
 ## Testes mínimos
 
 - Services com repositórios reais sobre SQLite temporário (são testes rápidos e pegam integração ORM real):
   `ObraServiceTest`, `EtapaServiceTest` (recalcula status), `AlocacaoServiceTest`, `ConsumoServiceTest`.
-- `PublicadorOutboxTest` com um `PublicadorRedis` *fake* (interface) — publica pendentes; falha mantém pendente.
+- `PublicadorOutboxTest` com um `PublicadorRedis` *fake* (interface) — publica pendentes; falha mantém pendente;
+  `PUBLISH` sem assinantes mantém pendente e marca o integrador offline.
+- `MonitorRecebimentosTest` — conta só os recebimentos novos; marcar como vistos zera o aviso.
 - Formatadores pt-BR.
 - Interface gráfica não exige teste automatizado (TestFX opcional).

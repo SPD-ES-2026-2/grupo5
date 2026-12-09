@@ -75,6 +75,7 @@ class PublicadorOutboxTest {
         StatusSincronizacao status = publicador.status();
         assertThat(status.pendentes()).isZero();
         assertThat(status.redisOnline()).isTrue();
+        assertThat(status.integradorOnline()).isTrue();
         assertThat(status.publicadosNaUltimaRodada()).isEqualTo(2);
         assertThat(status.ultimaRodada()).isEqualTo(RELOGIO.instant());
     }
@@ -132,6 +133,47 @@ class PublicadorOutboxTest {
     }
 
     @Test
+    @DisplayName("sem assinantes no canal (integrador fora), mantém pendente e informa integrador offline")
+    void deveManterPendenteQuandoNinguemEscutaOCanal() {
+        criarObra("Obra A");
+        criarObra("Obra B");
+        redis.assinantes = 0;
+        String primeiro = repos.outbox().listarPendentes(1).get(0).getId();
+
+        assertThat(publicador.publicarPendentes()).isZero();
+
+        assertThat(repos.outbox().contarPendentes()).isEqualTo(2);
+        assertThat(repos.outbox().buscarPorId(primeiro)).get().extracting(RegistroOutbox::getTentativas)
+                .isEqualTo(1);
+        StatusSincronizacao status = publicador.status();
+        assertThat(status.redisOnline()).isTrue();
+        assertThat(status.integradorOnline()).isFalse();
+
+        redis.assinantes = 1;
+        assertThat(publicador.publicarPendentes()).isEqualTo(2);
+        assertThat(repos.outbox().contarPendentes()).isZero();
+        assertThat(publicador.isIntegradorOnline()).isTrue();
+    }
+
+    @Test
+    @DisplayName("sem pendentes, consulta os assinantes do canal para saber se o integrador está no ar")
+    void deveConsultarAssinantesQuandoNaoHaPendentes() {
+        redis.assinantes = 0;
+        publicador.publicarPendentes();
+        assertThat(publicador.isRedisOnline()).isTrue();
+        assertThat(publicador.isIntegradorOnline()).isFalse();
+
+        redis.assinantes = 1;
+        publicador.publicarPendentes();
+        assertThat(publicador.isIntegradorOnline()).isTrue();
+
+        redis.online = false;
+        publicador.publicarPendentes();
+        assertThat(publicador.isRedisOnline()).isFalse();
+        assertThat(publicador.isIntegradorOnline()).isFalse();
+    }
+
+    @Test
     @DisplayName("publica no máximo 100 eventos por rodada")
     void deveRespeitarLimiteQuandoHaMuitosPendentes() {
         for (int i = 0; i < PublicadorOutbox.LIMITE_POR_RODADA + 5; i++) {
@@ -166,6 +208,8 @@ class PublicadorOutboxTest {
             assertThat(lettuce.getUrl()).isEqualTo("redis://127.0.0.1:1");
             assertThat(lettuce.disponivel()).isFalse();
             assertThatThrownBy(() -> lettuce.publicar(CanalRedis.CRUD, "{}"))
+                    .isInstanceOf(RedisIndisponivelException.class);
+            assertThatThrownBy(() -> lettuce.assinantes(CanalRedis.CRUD))
                     .isInstanceOf(RedisIndisponivelException.class);
         }
         assertThat(PublicadorRedisLettuce.urlConfigurada()).isNotBlank();

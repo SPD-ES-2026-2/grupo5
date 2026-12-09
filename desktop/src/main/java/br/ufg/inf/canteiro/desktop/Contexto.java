@@ -9,6 +9,7 @@ import br.ufg.inf.canteiro.desktop.service.MaterialService;
 import br.ufg.inf.canteiro.desktop.service.ObraService;
 import br.ufg.inf.canteiro.desktop.service.OcorrenciaService;
 import br.ufg.inf.canteiro.desktop.service.ResumoService;
+import br.ufg.inf.canteiro.desktop.sync.MonitorRecebimentos;
 import br.ufg.inf.canteiro.desktop.sync.PublicadorOutbox;
 import br.ufg.inf.canteiro.desktop.sync.PublicadorRedis;
 import br.ufg.inf.canteiro.desktop.sync.PublicadorRedisLettuce;
@@ -46,6 +47,7 @@ public class Contexto implements AutoCloseable {
     private final ConsumoService consumos;
     private final ResumoService resumos;
     private final PublicadorOutbox publicador;
+    private final MonitorRecebimentos recebimentos;
     private final Tarefas tarefas;
     private final Navegacao navegacao;
 
@@ -70,6 +72,7 @@ public class Contexto implements AutoCloseable {
         this.consumos = new ConsumoService(repositorios);
         this.resumos = new ResumoService(repositorios, relogio);
         this.publicador = new PublicadorOutbox(repositorios.outbox(), redis, relogio);
+        this.recebimentos = new MonitorRecebimentos(repositorios.recebimentos(), relogio.instant());
         this.tarefas = new Tarefas();
         this.navegacao = new Navegacao(this::criarController);
     }
@@ -213,6 +216,15 @@ public class Contexto implements AutoCloseable {
      */
     public PublicadorOutbox publicador() {
         return publicador;
+    }
+
+    /**
+     * Monitor das alterações recebidas do escritório (aviso na janela principal).
+     *
+     * @return monitor
+     */
+    public MonitorRecebimentos recebimentos() {
+        return recebimentos;
     }
 
     /**
