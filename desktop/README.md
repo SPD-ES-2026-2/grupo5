@@ -20,7 +20,8 @@ br.ufg.inf.canteiro.desktop
 │                     normalizam a entrada e delegam aos repositórios; não dependem de JavaFX
 ├── controller/       um controller por FXML; só lidam com a tela e chamam services
 │                     (ControladorBase e ControladorDialogo concentram carga em segundo plano, gravação e exclusão)
-├── sync/             PublicadorOutbox, interface PublicadorRedis e implementação Lettuce
+├── sync/             PublicadorOutbox, interface PublicadorRedis e implementação Lettuce,
+│                     MonitorRecebimentos (aviso de alterações recebidas do escritório)
 └── util/             Formatadores (pt-BR), Alertas, Navegacao, Tarefas (Task fora da thread da interface),
                       LeitorFormulario / ValidacaoFormulario (erros por campo), Componentes, VisaoResumo
 resources/br/ufg/inf/canteiro/desktop/view/   *.fxml e css/canteiro.css
@@ -50,7 +51,7 @@ Toda exclusão pede confirmação. A exclusão de obra e de etapa avisa que os r
 
 | Tela (FXML) | Conteúdo | Operações |
 |---|---|---|
-| `MainView` | menu lateral (Obras, Funcionários, Materiais, Painel), área central e barra de status "N eventos pendentes · Redis online/offline" (atualizada a cada 3 s) | navegação |
+| `MainView` | menu lateral (Obras, Funcionários, Materiais, Painel), área central e barra de status "Redis online/offline · Integrador online/offline · N eventos pendentes" e aviso "N alterações recebidas do escritório · Atualizar tela" (atualizados a cada 3 s) | navegação |
 | `ObrasListaView` | tabela (nome, cidade/UF, status, % geral, alvará), busca por nome e filtro de status | nova, abrir (duplo clique), excluir |
 | `ObraDetalheView` | abas **Dados** · **Alvará** (1:1) · **Etapas** (1:N) · **Equipe** (alocações, N:M) · **Resumo** | CRUD de cada aba; obra nova libera as outras abas depois de salva |
 | `EtapaDetalheView` | formulário da etapa, `Slider` + `Spinner` sincronizados para o percentual com prévia do status, abas **Ocorrências** (1:N) e **Materiais consumidos** (N:M) com custo total | CRUD de etapa, ocorrência e consumo |
@@ -86,7 +87,8 @@ vazias, valem os padrões. Os logs saem no console (SLF4J + Logback).
 
 ## Sincronização
 
-O desktop só **publica**; receber eventos remotos é papel do `integrador` (etapa 2).
+O desktop **publica** os eventos do outbox; aplicar no SQLite o que vem do escritório é papel do `integrador`,
+que grava no mesmo arquivo do desktop (`canteiro.db.url`).
 
 1. Cada gravação feita pelos services grava, na mesma transação, um registro na tabela `outbox`
    (responsabilidade dos repositórios do `persistencia-orm`).
@@ -97,6 +99,13 @@ O desktop só **publica**; receber eventos remotos é papel do `integrador` (eta
    A conexão Lettuce é criada sob demanda, com tempo limite de 2 s e sem reconexão automática, então a aplicação
    abre normalmente sem Redis.
 4. **Online** de novo: a próxima rodada publica os pendentes na ordem original e a contagem volta a zero.
+5. **Integrador fora do ar** (Redis no ar, mas ninguém assinando o canal): o `PUBLISH` responde `0` e a mensagem
+   se perderia, então o evento continua pendente e a barra mostra "Integrador offline". Quando o integrador volta,
+   a rodada seguinte entrega tudo. Sem pendentes, o publicador consulta `PUBSUB NUMSUB crud-channel`.
+6. **Alterações do escritório**: cada registro que o integrador aplica no SQLite grava uma linha em
+   `recebimento_remoto`. A janela consulta essa tabela a cada 3 s e mostra "2 alterações recebidas do escritório"
+   com **Atualizar tela** (recarrega a tela atual com os dados novos) e **Dispensar**. A tela aberta não é
+   recarregada sozinha, para não atrapalhar quem está preenchendo um formulário.
 
 ## Testes
 
@@ -106,7 +115,7 @@ mvn -pl desktop verify        # testes + relatório JaCoCo em desktop/target/sit
 
 - Os services são testados com os repositórios reais sobre um SQLite novo em `@TempDir` e um relógio fixo
   (2026-12-02, America/Sao_Paulo). Não precisam de Docker nem de Redis.
-- O `PublicadorOutboxTest` usa um `PublicadorRedis` falso (online, offline, falha no meio da rodada) e confirma
+- O `PublicadorOutboxTest` usa um `PublicadorRedis` falso (online, offline, sem assinantes, falha no meio da rodada) e confirma
   que a implementação Lettuce devolve "offline" rápido para um endereço sem Redis.
 - O `TelasFxmlTest` carrega todos os FXML com a fábrica de controllers real e abre telas e diálogos com dados.
   Precisa de ambiente gráfico: sem tela, ou com `-Dcanteiro.testes.fx=false`, é ignorado.
@@ -123,11 +132,12 @@ mvn -pl desktop verify        # testes + relatório JaCoCo em desktop/target/sit
 | `MaterialServiceTest` | 3 | criar, atualizar e buscar, unicidade nome + unidade, exclusão proibida com consumo |
 | `AlvaraServiceTest` | 3 | criar e substituir o alvará da obra, situação, exclusão |
 | `ResumoServiceTest` | 4 | resumo da obra (percentual, atraso, custo, equipe, alvará), cartões do painel, obra inexistente, editar/excluir ocorrência |
-| `PublicadorOutboxTest` | 7 | publica em ordem e marca, offline mantém pendente e incrementa tentativas, falha no meio da rodada, só *ping* sem pendentes, limite de 100, agendamento e `close`, Lettuce sem Redis |
-| `FormatadoresTest` | 21 | datas, horas, moeda, decimais, percentuais, CPF, telefone, leitura de números em pt-BR |
-| `TelasFxmlTest` | 2 | carga de todas as telas e diálogos, navegação |
-| **Total** | **76** | 0 falhas |
+| `PublicadorOutboxTest` | 9 | publica em ordem e marca, offline mantém pendente e incrementa tentativas, falha no meio da rodada, sem assinantes = integrador offline e entrega quando volta, consulta de assinantes sem pendentes, só *ping* sem pendentes, limite de 100, agendamento e `close`, Lettuce sem Redis |
+| `MonitorRecebimentosTest` | 3 | ignora o que chegou antes da abertura, conta os novos e zera ao marcar como vistos, não esconde o que ainda não foi contado |
+| `FormatadoresTest` | 22 | datas, horas, moeda, decimais, percentuais, CPF, telefone, leitura de números em pt-BR, texto do aviso de recebidos |
+| `TelasFxmlTest` | 3 | carga de todas as telas e diálogos, navegação, recarregar a tela atual (exceto cadastro novo) |
+| **Total** | **83** | 0 falhas |
 
-Cobertura (JaCoCo): **62,8 % das linhas** do módulo e 38,3 % dos ramos. Por pacote: `service` 98,5 %,
-`sync` 82,0 %, `util` 66,0 %, `controller` 52,3 % (vem só do `TelasFxmlTest`; ações de clique não são automatizadas),
+Cobertura (JaCoCo): **63,3 % das linhas** do módulo e 40,0 % dos ramos. Por pacote: `service` 98,5 %,
+`sync` 82,5 %, `util` 66,7 %, `controller` 52,3 % (vem só do `TelasFxmlTest`; ações de clique não são automatizadas),
 `model` 100 %.
