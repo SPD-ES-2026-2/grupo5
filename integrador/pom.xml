@@ -21,6 +21,11 @@
         </dependency>
         <!-- Aplicadores dos bancos: descobertos pelo ServiceLoader, só precisam estar no classpath (runtime) -->
         <dependency>
+            <groupId>br.ufg.inf</groupId>
+            <artifactId>canteiro-persistencia-orm</artifactId>
+            <scope>runtime</scope>
+        </dependency>
+        <dependency>
             <groupId>io.lettuce</groupId>
             <artifactId>lettuce-core</artifactId>
             <version>${lettuce.version}</version>

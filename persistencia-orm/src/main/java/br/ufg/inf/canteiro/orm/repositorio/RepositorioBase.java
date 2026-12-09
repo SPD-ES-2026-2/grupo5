@@ -263,7 +263,8 @@ public abstract class RepositorioBase<E extends EntidadeBase, D extends Registro
      * Aplica um registro vindo do outro banco (BD2), <b>usado só pelo integrador</b>: grava (insere ou substitui)
      * sem validar regras de domínio e <b>sem</b> gerar outbox (evita eco), respeitando "última escrita vence":
      * aplica se o registro não existir localmente ou se o {@code atualizadoEm} remoto for maior ou igual ao local
-     * (empate favorece o escritório, decisão D7). Caso contrário descarta e registra no log.
+     * (empate favorece o escritório, decisão D7). Caso contrário descarta e registra no log. Cada registro aplicado
+     * é anotado na tabela {@code recebimento_remoto}, na mesma transação, para o desktop avisar o usuário.
      *
      * <p>Exclusões remotas chegam como DTO com {@code excluido = true} e são aplicadas como qualquer outro
      * registro, sem cascata (cada dependente tem o seu próprio evento). Uma chave estrangeira para um pai ainda
@@ -285,6 +286,7 @@ public abstract class RepositorioBase<E extends EntidadeBase, D extends Registro
                 return false;
             }
             sql(() -> dao.createOrUpdate(paraEntidade.apply(dto)));
+            repositorios.recebimentos().registrar(nomeEntidade, dto.id(), dto.excluido(), agora());
             LOG.info("{} {} aplicado(a) a partir do remoto ({})", nomeEntidade, dto.id(),
                     local == null ? "novo" : "substituído");
             return true;

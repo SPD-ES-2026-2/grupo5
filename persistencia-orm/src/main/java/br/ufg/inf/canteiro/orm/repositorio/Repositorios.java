@@ -6,6 +6,7 @@ import br.ufg.inf.canteiro.comum.evento.NomesEntidade;
 import br.ufg.inf.canteiro.orm.Banco;
 import br.ufg.inf.canteiro.orm.outbox.GravadorOutbox;
 import br.ufg.inf.canteiro.orm.outbox.RepositorioOutbox;
+import br.ufg.inf.canteiro.orm.sincronizacao.RepositorioRecebimentos;
 
 import java.util.LinkedHashMap;
 import java.util.Map;
@@ -38,6 +39,7 @@ public class Repositorios {
     private final RepositorioAlocacao alocacoes;
     private final RepositorioMaterial materiais;
     private final RepositorioConsumo consumos;
+    private final RepositorioRecebimentos recebimentos;
     private final Map<String, RepositorioBase<?, ?>> porNome = new LinkedHashMap<>();
 
     /**
@@ -49,6 +51,7 @@ public class Repositorios {
         this.banco = Objects.requireNonNull(banco, "banco");
         this.gravadorOutbox = new GravadorOutbox(banco);
         this.outbox = new RepositorioOutbox(banco);
+        this.recebimentos = new RepositorioRecebimentos(banco);
         this.obras = registrar(new RepositorioObra(this));
         this.alvaras = registrar(new RepositorioAlvara(this));
         this.etapas = registrar(new RepositorioEtapa(this));
@@ -156,6 +159,15 @@ public class Repositorios {
      */
     public RepositorioConsumo consumos() {
         return consumos;
+    }
+
+    /**
+     * Alterações vindas do escritório que o integrador já aplicou neste banco.
+     *
+     * @return repositório de recebimentos
+     */
+    public RepositorioRecebimentos recebimentos() {
+        return recebimentos;
     }
 
     /**
