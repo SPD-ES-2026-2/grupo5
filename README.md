@@ -18,6 +18,7 @@ sincroniza as alterações nos dois sentidos via Redis Pub/Sub quando há conex�
 | 5 — Instalação, execução e documentação de código | [docs/05-instalacao-e-execucao.md](docs/05-instalacao-e-execucao.md) |
 | 6 — Testes unitários | [docs/06-testes.md](docs/06-testes.md) |
 | Decisões arquiteturais | [docs/07-decisoes.md](docs/07-decisoes.md) |
+| Roteiro de demonstração da sincronização | [docs/08-demonstracao.md](docs/08-demonstracao.md) |
 | Especificações técnicas | [docs/specs/](docs/specs/) |
 
 ## Início rápido
@@ -41,4 +42,5 @@ Requisitos: JDK 21, Maven 3.9+, Docker. Detalhes em [docs/05-instalacao-e-execuc
 | `persistencia-odm` | Mapeamento objeto-documento com o driver do MongoDB, usado pelo integrador |
 | `desktop` | Aplicação JavaFX (MVC) |
 | `api` | API REST Spring Boot + MongoDB |
+| `testes-e2e` | Testes ponta a ponta da sincronização (Redis e MongoDB em contêineres) |
 | `integrador` | Sincronização bidirecional via Redis Pub/Sub: idempotência, última escrita vence, reprocessamento e mensagens mortas |
