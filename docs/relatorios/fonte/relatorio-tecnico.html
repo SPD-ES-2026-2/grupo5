@@ -1,0 +1,475 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Canteiro — Relatório técnico final</title>
+<style>
+  @page { size: A4; margin: 30mm 22mm 26mm 22mm;
+    @top-left { content: "Canteiro"; font: 9pt "Noto Sans", sans-serif; color: #5b6b78; border-bottom: .5pt solid #cfdbe3; padding-bottom: 3mm; margin-bottom: 8mm; vertical-align: bottom; }
+    @top-right { content: "Grupo 5 / Etapa 2"; font: 9pt "Noto Sans", sans-serif; color: #5b6b78; border-bottom: .5pt solid #cfdbe3; padding-bottom: 3mm; margin-bottom: 8mm; vertical-align: bottom; }
+    @bottom-left { content: "Relatório técnico final"; font: 9pt "Noto Sans", sans-serif; color: #5b6b78; border-top: .5pt solid #cfdbe3; padding-top: 3mm; margin-top: 7mm; vertical-align: top; }
+    @bottom-right { content: counter(page); font: 9pt "Noto Sans", sans-serif; color: #5b6b78; border-top: .5pt solid #cfdbe3; padding-top: 3mm; margin-top: 7mm; vertical-align: top; }
+  }
+  @page capa { margin: 22mm 22mm 16mm;
+    @top-left { content: none; border: 0 } @top-right { content: none; border: 0 }
+    @bottom-left { content: none; border: 0 } @bottom-right { content: none; border: 0 }
+  }
+  :root { --tinta: #1d3446; --texto: #26323b; --suave: #5b6b78; --linha: #cfdbe3; --fundo: #eaf1f5; --acento: #a8531c; }
+  * { box-sizing: border-box; }
+  html { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  body { margin: 0; font: 10.5pt/1.55 "Noto Serif", "DejaVu Serif", serif; color: var(--texto); }
+  h1, h2, h3, th, .sans { font-family: "Noto Sans", "DejaVu Sans", sans-serif; }
+  h1 { font-size: 24pt; line-height: 1.15; color: var(--tinta); margin: 11mm 0 5mm; break-after: avoid; }
+  h1 .n { margin-right: 3mm; }
+  h2 { font-size: 13pt; color: var(--tinta); margin: 6mm 0 1.5mm; break-after: avoid; }
+  p { margin: 0 0 3.2mm; }
+  a { color: inherit; text-decoration: underline; text-decoration-color: #9db0bd; text-underline-offset: 2px; }
+  code { font: 9pt "DejaVu Sans Mono", monospace; }
+  pre { background: var(--fundo); padding: 3.5mm 4.5mm; margin: 0 0 4mm; font: 8.8pt/1.6 "DejaVu Sans Mono", monospace; border-radius: 1mm; white-space: pre-wrap; }
+  table { width: 100%; border-collapse: collapse; margin: 1mm 0 5mm; font-size: 9.6pt; line-height: 1.45; break-inside: avoid; }
+  table.longa { break-inside: auto; }
+  tr { break-inside: avoid; }
+  thead { display: table-header-group; }
+  td code { white-space: nowrap; }
+  th { text-align: left; background: var(--fundo); color: var(--tinta); font-size: 9.2pt; padding: 2.6mm 3mm; border-bottom: .5pt solid var(--linha); }
+  td { padding: 2.6mm 3mm; vertical-align: top; border-bottom: .5pt solid var(--linha); }
+  tbody tr:nth-child(odd) td { background: #f6f9fb; }
+  td.num { text-align: right; white-space: nowrap; }
+  .rotulo { font: 600 8.6pt "Noto Sans", sans-serif; letter-spacing: .04em; color: var(--acento); text-transform: uppercase; margin: 4mm 0 2mm; }
+  .fluxo { display: flex; align-items: stretch; gap: 0; margin: 0 0 4mm; }
+  .caixa { flex: 1; background: var(--fundo); border: .6pt solid #bfd0db; border-radius: 1.2mm; padding: 2.4mm 2.8mm; font-family: "Noto Sans", sans-serif; }
+  .caixa b { display: block; font-size: 9.4pt; color: var(--tinta); }
+  .caixa span { font-size: 7.8pt; color: var(--suave); line-height: 1.3; display: block; }
+  .seta { flex: 0 0 6mm; display: flex; align-items: center; justify-content: center; color: var(--tinta); font: 11pt "DejaVu Sans", sans-serif; }
+  .nota { background: var(--fundo); padding: 4mm 5mm; margin: 5mm 0 0; break-inside: avoid; }
+  .nota b.t { display: block; font: 600 10pt "Noto Sans", sans-serif; color: var(--tinta); margin-bottom: 1mm; }
+  .nota p { margin: 0; font-size: 9.6pt; }
+  .fontes p { margin: 0 0 1mm; }
+
+  .capa { page: capa; break-after: page; }
+  .capa + h1 { margin-top: 0; }
+  .capa .inst { font: 10pt/1.9 "Noto Sans", sans-serif; color: var(--suave); border-bottom: .5pt solid var(--linha); padding-bottom: 4mm; }
+  .capa .grupo { font: 600 11pt "Noto Sans", sans-serif; color: var(--acento); margin-top: 11mm; }
+  .capa .titulo { font: 700 40pt/1.1 "Noto Sans", sans-serif; color: var(--tinta); margin: 7mm 0 2mm; }
+  .capa .sub { font: 15pt "Noto Sans", sans-serif; color: var(--tinta); margin-bottom: 6mm; }
+  .capa .tipo { font: 17pt "Noto Sans", sans-serif; color: var(--suave); }
+  .capa .data { font: 10.5pt "Noto Sans", sans-serif; color: var(--suave); margin-top: 3mm; }
+  .capa h3 { font-size: 12pt; color: var(--tinta); margin: 10mm 0 2.5mm; }
+  .capa .nomes p { margin: 0 0 1.2mm; }
+  .sumario { border-top: .5pt solid var(--linha); margin-top: 8mm; }
+  .sumario h3 { margin-top: 5mm; }
+  .sumario div { display: flex; justify-content: space-between; font: 10pt/1.85 "Noto Sans", sans-serif; }
+</style>
+</head>
+<body>
+
+<section class="capa">
+  <div class="inst">Instituto de Informática da Universidade Federal de Goiás<br>Software para Persistência de Dados</div>
+  <div class="grupo">Grupo 5 &nbsp;/&nbsp; Etapa 2</div>
+  <div class="titulo">Canteiro</div>
+  <div class="sub">Diário de obra com sincronização offline</div>
+  <div class="tipo">Relatório técnico final</div>
+  <div class="data">Entrega concluída em 8 de dezembro de 2026</div>
+
+  <h3>Integrantes</h3>
+  <div class="nomes">
+    <p>Thiago Telho</p>
+    <p>Victor Montebello</p>
+    <p>Osmário Santos Lima Filho</p>
+    <p>Gustavo Luquetti</p>
+  </div>
+
+  <div class="sumario">
+    <h3>Sumário</h3>
+    <div><span>Contexto e proposta</span><span>{{p1}}</span></div>
+    <div><span>Arquitetura e sincronização</span><span>{{p2}}</span></div>
+    <div><span>Modelo de dados</span><span>{{p3}}</span></div>
+    <div><span>Aplicações</span><span>{{p4}}</span></div>
+    <div><span>Instalação e demonstração</span><span>{{p5}}</span></div>
+    <div><span>Testes e validação</span><span>{{p6}}</span></div>
+    <div><span>Decisões e limites</span><span>{{p7}}</span></div>
+    <div><span>Equipe e referências</span><span>{{p8}}</span></div>
+  </div>
+
+  <div class="nota">
+    <b class="t">Etapas 1 e 2 no mesmo documento</b>
+    <p>O relatório descreve o sistema como está na <code>main</code> depois da Etapa 2. A seção 8 separa o que cada
+    integrante entregou em cada etapa, e os relatórios individuais ficam em <code>docs/relatorios/</code>.</p>
+  </div>
+</section>
+
+<h1><span class="n">1</span> Contexto e proposta</h1>
+
+<p>O diário de obra registra o que aconteceu em cada dia no canteiro: etapas executadas, equipe presente, materiais
+consumidos, chuva, atrasos, acidentes e vistorias. Ele serve para medir o avanço físico, justificar atrasos em
+contrato e controlar custos.</p>
+
+<p>O registro é feito no canteiro, onde a conexão costuma ser ruim ou não existe, como em loteamentos novos,
+subsolos e áreas rurais. A gestão é feita no escritório, onde o engenheiro acompanha várias obras ao mesmo tempo,
+replaneja etapas e aloca equipes. Um sistema que só funciona online é abandonado no canteiro, e o papel ou a
+planilha chegam ao escritório com atraso e erros. Duas bases separadas divergem.</p>
+
+<h2>O que o Canteiro faz</h2>
+
+<p>O mestre de obras usa uma <b>aplicação desktop</b> em JavaFX, com banco local SQLite, que funciona sem
+internet. O engenheiro usa uma <b>API REST</b> em Spring Boot, com MongoDB como banco central. Os dois lados
+editam os mesmos dados. Um <b>integrador</b> leva cada criação, alteração e exclusão de um banco para o outro,
+nos dois sentidos, por Redis Pub/Sub, assim que há conexão.</p>
+
+<p>Cada tecnologia tem um motivo no domínio. O SQLite existe porque o canteiro trabalha offline, o MongoDB
+porque o escritório é o servidor central, e o Redis porque as duas pontas alteram os mesmos registros.</p>
+
+<h2>Escopo</h2>
+
+<table>
+  <thead><tr><th style="width:26%">Situação</th><th>Itens</th></tr></thead>
+  <tr><td>Dentro do escopo</td><td>Obras, alvarás, etapas, ocorrências, funcionários e sua alocação em obras,
+    materiais e seu consumo por etapa, resumo de avanço e custo por obra e sincronização nos dois sentidos.</td></tr>
+  <tr><td>Fora do escopo</td><td>Autenticação e perfis de usuário, anexos de fotos, orçamento e cronograma
+    financeiro completos e aplicativo para celular.</td></tr>
+</table>
+
+<h2>Objetivos da disciplina atendidos</h2>
+
+<p>O domínio usa as três cardinalidades. Obra e alvará formam uma relação 1:1. Obra e etapa, e etapa e
+ocorrência, são 1:N. Funcionário e obra, pela alocação, e material e etapa, pelo consumo, são N:M com atributos
+próprios. O mapeamento objeto-relacional usa ORMLite, e o mapeamento objeto-documento usa Spring Data MongoDB na
+API e o driver oficial do MongoDB no integrador. A integração de entidades usa Lettuce e Redis Pub/Sub, como no
+tutorial da disciplina.</p>
+
+<h1><span class="n">2</span> Arquitetura e sincronização</h1>
+
+<p>O sistema tem três processos: o desktop, a API e o integrador. O integrador assina o canal
+<code>crud-channel</code> e aplica cada evento no banco oposto ao de origem. O desktop publica com a origem
+<code>BD1</code> e a API com a origem <code>BD2</code>.</p>
+
+<div class="rotulo">Do canteiro para o escritório</div>
+<div class="fluxo">
+  <div class="caixa"><b>Desktop</b><span>grava no SQLite</span></div><div class="seta">→</div>
+  <div class="caixa"><b>Outbox</b><span>mesma transação</span></div><div class="seta">→</div>
+  <div class="caixa"><b>Redis</b><span>crud-channel</span></div><div class="seta">→</div>
+  <div class="caixa"><b>Integrador</b><span>AplicadorMongo</span></div><div class="seta">→</div>
+  <div class="caixa"><b>MongoDB</b><span>banco central</span></div>
+</div>
+
+<div class="rotulo">Do escritório para o canteiro</div>
+<div class="fluxo">
+  <div class="caixa"><b>API REST</b><span>grava no MongoDB</span></div><div class="seta">→</div>
+  <div class="caixa"><b>Redis</b><span>crud-channel</span></div><div class="seta">→</div>
+  <div class="caixa"><b>Integrador</b><span>AplicadorSqlite</span></div><div class="seta">→</div>
+  <div class="caixa"><b>SQLite</b><span>e recebimentos</span></div><div class="seta">→</div>
+  <div class="caixa"><b>Desktop</b><span>aviso ao usuário</span></div>
+</div>
+
+<h2>Garantias</h2>
+
+<p><b>Nenhuma escrita se perde.</b> O desktop grava o evento no outbox na mesma transação do registro e publica
+os pendentes a cada 10 segundos. A API publica logo depois de salvar e guarda o evento na coleção
+<code>outbox</code> quando a publicação falha, com nova tentativa a cada 15 segundos. O Redis Pub/Sub descarta a
+mensagem se ninguém estiver assinando. Por isso quem publica lê a resposta do <code>PUBLISH</code>, e a resposta
+zero é tratada como não entregue.</p>
+
+<p><b>Evento repetido não é aplicado duas vezes.</b> O integrador marca cada <code>eventId</code> no Redis por 7
+dias e descarta o que já viu.</p>
+
+<p><b>Conflito tem resultado determinístico.</b> O evento só é aplicado se o <code>atualizadoEm</code> dele for
+maior que o do registro no destino. No empate vence o escritório. Todo descarte é registrado no log.</p>
+
+<p><b>Não há eco.</b> O integrador grava direto no banco de destino, sem passar pelos serviços, e essa escrita
+não gera evento de volta.</p>
+
+<p><b>Falha recuperável é repetida.</b> Uma etapa que chega antes da obra, ou um banco fora do ar, leva o evento
+para a fila de reprocessamento, com esperas de 1 s, 5 s, 30 s, 2 min e 10 min. Depois disso, ou em falha
+definitiva, o evento vai para as mensagens mortas, que podem ser listadas e reenviadas por comando.</p>
+
+<h2>Módulos</h2>
+
+<table>
+  <thead><tr><th style="width:24%">Módulo</th><th>Responsabilidade</th></tr></thead>
+  <tr><td><code>comum</code></td><td>Regras de domínio, DTOs, contrato de eventos e interface dos aplicadores.</td></tr>
+  <tr><td><code>persistencia-orm</code></td><td>Entidades ORMLite, repositórios, outbox e aplicador do SQLite.</td></tr>
+  <tr><td><code>persistencia-odm</code></td><td>Mapeamento objeto-documento com o driver do MongoDB e aplicador do MongoDB.</td></tr>
+  <tr><td><code>desktop</code></td><td>Aplicação JavaFX em MVC, publicador do outbox e aviso de recebimentos.</td></tr>
+  <tr><td><code>api</code></td><td>API REST em Spring Boot sobre o MongoDB.</td></tr>
+  <tr><td><code>integrador</code></td><td>Assinatura do canal, idempotência, reprocessamento e mensagens mortas.</td></tr>
+  <tr><td><code>testes-e2e</code></td><td>Testes ponta a ponta com Redis e MongoDB em contêineres.</td></tr>
+</table>
+
+<h1><span class="n">3</span> Modelo de dados</h1>
+
+<p>O domínio tem oito entidades: obra, alvará, etapa, ocorrência, funcionário, alocação, material e consumo. O
+mesmo domínio é gravado de duas formas, e a diferença entre elas é o que o integrador precisa transformar.</p>
+
+<table>
+  <thead><tr><th style="width:24%">Relação</th><th style="width:36%">SQLite (ORMLite)</th><th>MongoDB</th></tr></thead>
+  <tr><td>Obra e alvará, 1:1</td><td>Tabela <code>alvara</code> com chave estrangeira <code>obra_id</code> única.</td>
+      <td>Subdocumento <code>alvara</code> embutido no documento da obra.</td></tr>
+  <tr><td>Obra e etapa, 1:N</td><td>Chave estrangeira <code>etapa.obra_id</code> e coleção estrangeira na obra.</td>
+      <td>Coleção <code>etapas</code> com o campo <code>obraId</code>.</td></tr>
+  <tr><td>Etapa e ocorrência, 1:N</td><td>Chave estrangeira <code>ocorrencia.etapa_id</code>.</td>
+      <td>Coleção <code>ocorrencias</code> com o campo <code>etapaId</code>.</td></tr>
+  <tr><td>Funcionário e obra, N:M</td><td>Tabela associativa <code>alocacao</code>, com o período.</td>
+      <td>Coleção <code>alocacoes</code>.</td></tr>
+  <tr><td>Material e etapa, N:M</td><td>Tabela associativa <code>consumo</code>, com quantidade e custo.</td>
+      <td>Coleção <code>consumos</code>.</td></tr>
+</table>
+
+<p>O alvará é pequeno e sempre lido junto com a obra, por isso fica embutido no MongoDB. Etapas, ocorrências e
+consumos crescem sem limite e são editados isoladamente, inclusive pelo canteiro, por isso ficam em coleções
+separadas. Um evento de alvará vindo do SQLite vira a atualização de um subdocumento, e o caminho inverso vira
+uma linha na tabela própria.</p>
+
+<h2>Regras que valem nos dois bancos</h2>
+
+<p><b>Identidade.</b> O <code>id</code> é um UUID gerado por quem cria o registro. Um registro criado offline no
+canteiro não colide com outro criado no escritório.</p>
+
+<p><b>Exclusão lógica.</b> Excluir marca <code>excluido</code> e atualiza <code>atualizadoEm</code>. A exclusão
+pode ser propagada e comparada com uma edição concorrente. A cascata a partir da obra e da etapa também é
+lógica.</p>
+
+<p><b>Unicidade entre não excluídos.</b> Os índices únicos são parciais nos dois bancos. É possível cadastrar
+um novo alvará para a obra cujo alvará foi excluído, ou recadastrar um CPF.</p>
+
+<p><b>Regras de negócio em um só lugar.</b> Transições de status da obra, status da etapa pelo percentual,
+sobreposição de alocações, situação do alvará e custo do consumo ficam no módulo <code>comum</code>, usado pelo
+desktop e pela API.</p>
+
+<h2>Evento de sincronização</h2>
+
+<pre>{ "eventId": "6f1c2e9a-…", "entity": "Etapa", "operation": "UPDATE",
+  "source": "BD1",
+  "data": "{\"id\":\"…\",\"obraId\":\"…\",\"nome\":\"Fundação\", …}",
+  "timestamp": "2026-12-02T13:48:00Z", "schemaVersion": 1 }</pre>
+
+<p>Os campos <code>entity</code>, <code>operation</code>, <code>source</code>, <code>data</code> e
+<code>timestamp</code> são os do tutorial da disciplina. O grupo acrescentou <code>eventId</code>, para a
+idempotência, e <code>schemaVersion</code>. O campo <code>data</code> leva o DTO completo, e valores monetários
+vão como texto para não passar por ponto flutuante entre os bancos.</p>
+
+<h1><span class="n">4</span> Aplicações</h1>
+
+<h2>Desktop do canteiro</h2>
+
+<p>A aplicação JavaFX segue o padrão MVC, com telas em FXML e um controller por tela: obras, etapas, equipe,
+funcionários, materiais e o painel com o resumo de cada obra. Os serviços executam os casos de uso sobre os
+repositórios do <code>persistencia-orm</code>. O banco fica em <code>~/.canteiro/canteiro.sqlite</code>.</p>
+
+<p>A barra de status informa a sincronização. Ela mostra "Redis offline" quando não há rede, "Integrador
+offline" quando o Redis responde e ninguém assina o canal, e o número de eventos pendentes. Quando o integrador
+grava no SQLite uma alteração vinda do escritório, o desktop mostra em até 3 segundos o aviso "N alterações
+recebidas do escritório", com o botão "Atualizar tela". As telas não recarregam sozinhas, para não apagar o que
+o usuário está digitando.</p>
+
+<h2>API REST do escritório</h2>
+
+<p>A API em Spring Boot expõe o domínio em <code>/api</code>, com Swagger em <code>/swagger-ui.html</code>. Os
+controladores devolvem o status HTTP de cada caso, o cabeçalho <code>Location</code> na criação e erros no
+formato <code>ProblemDetail</code> da RFC 9457. O alvará é um recurso aninhado na obra, em
+<code>/api/obras/{id}/alvara</code>. Substituir um alvará ativo mantém o mesmo id, para que ele seja o mesmo
+registro nos dois bancos. O arquivo <code>docs/api/canteiro.http</code> traz exemplos de todas as rotas.</p>
+
+<h2>Integrador</h2>
+
+<p>O integrador é um processo Java sem framework. Ele não conhece os bancos. A interface <code>Aplicador</code>
+fica em <code>comum</code>, e cada módulo de persistência registra a sua implementação, que o integrador
+descobre com o <code>ServiceLoader</code>.</p>
+
+<table>
+  <thead><tr><th style="width:24%">Aplicador</th><th style="width:22%">Módulo</th><th>Como grava</th></tr></thead>
+  <tr><td><code>AplicadorSqlite</code></td><td><code>persistencia-orm</code></td>
+      <td>Grava a entidade pelo <code>aplicarRemoto</code>, sem outbox, e registra o recebimento na mesma transação.</td></tr>
+  <tr><td><code>AplicadorMongo</code></td><td><code>persistencia-odm</code></td>
+      <td>Atualiza campo a campo, no mesmo formato de documento que o Spring Data grava, e preserva o alvará embutido.</td></tr>
+</table>
+
+<p>O receptor do Lettuce só enfileira a mensagem. Uma única thread aplica os eventos e roda os
+reprocessamentos, na ordem de chegada. O log mostra uma linha por evento, como
+<code>[BD1 → BD2] CREATE Obra id=… — aplicado</code>.</p>
+
+<table>
+  <thead><tr><th style="width:46%">Chave no Redis</th><th>Uso</th></tr></thead>
+  <tr><td><code>crud-channel</code></td><td>Canal Pub/Sub dos eventos.</td></tr>
+  <tr><td><code>canteiro:sync:evt:{eventId}</code></td><td>Marca de evento já processado, com validade de 7 dias.</td></tr>
+  <tr><td><code>canteiro:sync:retry</code></td><td>Fila de reprocessamento, ordenada pelo instante da próxima tentativa.</td></tr>
+  <tr><td><code>canteiro:sync:dlq</code></td><td>Lista de mensagens mortas, com o erro e o instante.</td></tr>
+</table>
+
+<h1><span class="n">5</span> Instalação e demonstração</h1>
+
+<p>São necessários JDK 21, Maven 3.9 ou mais novo e Docker com Compose. Execute na raiz do repositório.</p>
+
+<pre>docker compose up -d          # MongoDB em localhost:27017 e Redis em localhost:6379
+mvn clean install             # compila os módulos e roda os testes unitários
+mvn -pl api spring-boot:run   # API em http://localhost:8080/api
+mvn -pl integrador exec:java  # integrador
+mvn -pl desktop javafx:run    # aplicação desktop</pre>
+
+<p>Cada processo roda em um terminal. O desktop e o integrador precisam apontar para o mesmo arquivo SQLite, e
+o integrador e a API para o mesmo banco do MongoDB. Os valores padrão já atendem às duas condições. As
+propriedades <code>canteiro.db.url</code>, <code>canteiro.mongo.uri</code> e <code>canteiro.redis.url</code>
+mudam os endereços.</p>
+
+<h2>Roteiro</h2>
+
+<table>
+  <thead><tr><th style="width:30%">Cena</th><th>O que demonstrar</th></tr></thead>
+  <tr><td>1. Canteiro para o escritório</td><td>Criar uma obra com alvará e etapas no desktop. O log do integrador
+      mostra o evento aplicado e a obra aparece em <code>GET /api/obras</code>, com o alvará embutido.</td></tr>
+  <tr><td>2. Escritório para o canteiro</td><td>Alterar uma etapa pela API. O desktop mostra o aviso de alteração
+      recebida, e a tela atualizada não gera evento de volta.</td></tr>
+  <tr><td>3. Integrador fora do ar</td><td>Parar o integrador e editar nos dois lados. O desktop mostra
+      "Integrador offline" e os dois outboxes guardam os eventos, entregues quando o integrador volta.</td></tr>
+  <tr><td>4. Canteiro sem rede</td><td>Parar o Redis. O cadastro continua funcionando no desktop, e os eventos
+      pendentes são publicados na ordem original quando o Redis volta.</td></tr>
+  <tr><td>5. Conflito</td><td>Com o integrador parado, editar a mesma etapa no desktop e depois pela API. Os dois
+      bancos terminam com a edição mais recente, e o log registra o descarte da mais antiga.</td></tr>
+  <tr><td>6. Duplicata e mensagens mortas</td><td>Publicar duas vezes o mesmo evento e publicar um texto que não
+      é evento. O primeiro caso é descartado como repetido e o segundo vai para as mensagens mortas.</td></tr>
+</table>
+
+<p>O passo a passo, com os comandos de consulta ao MongoDB e ao Redis, está em
+<a href="https://github.com/SPD-ES-2026-2/grupo5/blob/main/docs/08-demonstracao.md">docs/08-demonstracao.md</a>.</p>
+
+<div class="nota">
+  <b class="t">Mensagens mortas</b>
+  <p><code>mvn -pl integrador exec:java -Dexec.args=mensagens-mortas</code> lista os eventos que esgotaram as
+  tentativas. Com <code>reprocessar-mortas</code>, eles voltam para a fila de reprocessamento.</p>
+</div>
+
+<h1><span class="n">6</span> Testes e validação</h1>
+
+<p>Os testes são determinísticos. Data e hora vêm de um relógio injetado, cada teste usa um banco novo e nenhum
+depende da ordem de execução. <code>mvn clean verify</code> roda os testes sem Docker e gera o relatório do
+JaCoCo de cada módulo. <code>mvn -Pintegracao verify</code> inclui os testes com Testcontainers.</p>
+
+<table>
+  <thead><tr><th style="width:24%">Módulo</th><th style="width:13%">Sem Docker</th><th style="width:15%">Com contêineres</th>
+      <th style="width:13%">Linhas</th><th>O que os testes cobrem</th></tr></thead>
+  <tr><td><code>comum</code></td><td class="num">113</td><td class="num">—</td><td class="num">91,9%</td>
+      <td>Regras de domínio, validação de CPF, resumo da obra e ida e volta dos eventos em JSON.</td></tr>
+  <tr><td><code>persistencia-orm</code></td><td class="num">131</td><td class="num">—</td><td class="num">93,6%</td>
+      <td>CRUD e exclusão lógica das entidades, cascata, outbox, última escrita e aplicador do SQLite.</td></tr>
+  <tr><td><code>desktop</code></td><td class="num">83</td><td class="num">—</td><td class="num">63,3%</td>
+      <td>Serviços sobre SQLite real, publicador do outbox, monitor de recebimentos e carga das telas.</td></tr>
+  <tr><td><code>api</code></td><td class="num">115</td><td class="num">6</td><td class="num">93,9%</td>
+      <td>Serviços, controladores, mappers, índices, publicação e outbox.</td></tr>
+  <tr><td><code>persistencia-odm</code></td><td class="num">9</td><td class="num">9</td><td class="num">62,7%</td>
+      <td>Conversão entre DTO e documento e aplicador do MongoDB em banco real.</td></tr>
+  <tr><td><code>integrador</code></td><td class="num">30</td><td class="num">4</td><td class="num">67,8%</td>
+      <td>Processamento, idempotência, esperas, mensagens mortas e fila no Redis real.</td></tr>
+  <tr><td><code>testes-e2e</code></td><td class="num">—</td><td class="num">6</td><td class="num">—</td>
+      <td>Caminho completo nos dois sentidos.</td></tr>
+</table>
+
+<p>Os números são os registrados no README de cada módulo, e a cobertura de linhas é a da execução sem Docker.
+A meta indicativa do grupo era 70% de linhas. No desktop, as ações de clique das telas não têm teste
+automatizado, e o pacote de serviços tem 98,5%. No <code>persistencia-odm</code> e no integrador, as classes que
+falam com o MongoDB e com o Redis só são exercitadas pelos testes com contêineres, que não entram no número de
+cobertura.</p>
+
+<h2>Cenários ponta a ponta</h2>
+
+<table>
+  <thead><tr><th style="width:34%">Cenário</th><th>O que verifica</th></tr></thead>
+  <tr><td>Obra criada no desktop</td><td>O documento no MongoDB é igual ao registro do SQLite.</td></tr>
+  <tr><td>Integrador fora do ar</td><td>O evento fica no outbox e é entregue quando o integrador volta.</td></tr>
+  <tr><td>Alteração do escritório</td><td>O registro chega ao SQLite, o aviso conta a alteração e não há eco no outbox.</td></tr>
+  <tr><td>Conflito</td><td>Canteiro e escritório editam a mesma obra e os dois bancos terminam com a versão mais recente.</td></tr>
+  <tr><td>Mensagem duplicada</td><td>O mesmo <code>eventId</code> publicado duas vezes é aplicado uma vez.</td></tr>
+  <tr><td>Evento fora de ordem</td><td>A etapa que chega antes da obra vai para a fila e é aplicada na nova tentativa.</td></tr>
+</table>
+
+<h1><span class="n">7</span> Decisões e limites</h1>
+
+<p>O grupo registrou 21 decisões arquiteturais, de D1 a D21, em
+<a href="https://github.com/SPD-ES-2026-2/grupo5/blob/main/docs/07-decisoes.md">docs/07-decisoes.md</a>. A
+tabela resume as que mais pesaram no resultado.</p>
+
+<table class="longa">
+  <thead><tr><th style="width:9%">Nº</th><th style="width:33%">Decisão</th><th>Motivo e consequência</th></tr></thead>
+  <tr><td>D4</td><td>Alvará embutido no MongoDB e em tabela própria no SQLite.</td>
+      <td>A obra é lida em uma consulta, e o integrador precisa transformar entidade em subdocumento.</td></tr>
+  <tr><td>D6</td><td>Outbox transacional.</td>
+      <td>O Pub/Sub não guarda mensagens. A entrega passa a ser de pelo menos uma vez, o que exige idempotência.</td></tr>
+  <tr><td>D7</td><td>Última escrita vence, e o empate favorece o escritório.</td>
+      <td>Simples e determinístico. Pode descartar uma edição legítima, que fica registrada no log.</td></tr>
+  <tr><td>D15</td><td>Aplicadores descobertos pelo <code>ServiceLoader</code>.</td>
+      <td>O integrador compila e é testado sem nenhum banco, e cada aplicador é testado no próprio módulo.</td></tr>
+  <tr><td>D16</td><td>Módulo <code>persistencia-odm</code> com o driver do MongoDB.</td>
+      <td>O integrador continua sem Spring e grava no mesmo formato que a API lê.</td></tr>
+  <tr><td>D17</td><td><code>PUBLISH</code> sem assinantes conta como não entregue.</td>
+      <td>O integrador pode ser reiniciado sem perda de eventos. Depende de ele ser o único assinante do canal.</td></tr>
+  <tr><td>D18</td><td>Fila de reprocessamento em <em>sorted set</em>.</td>
+      <td>A espera de um item não atrasa os outros, e a fila sobrevive a reinícios do integrador.</td></tr>
+  <tr><td>D19</td><td>Uma única thread aplica os eventos.</td>
+      <td>A ordem de chegada é preservada. A vazão é suficiente para o volume de um diário de obra.</td></tr>
+  <tr><td>D20</td><td>Aviso de alterações recebidas em vez de recarregar as telas.</td>
+      <td>O usuário decide quando ver os dados novos e não perde o que está digitando.</td></tr>
+</table>
+
+<h2>Limites conhecidos</h2>
+
+<p>A regra da última escrita depende de relógios razoavelmente corretos nas duas pontas e não mescla campos.
+Quando as duas pontas editam o mesmo registro, uma das edições é descartada inteira.</p>
+
+<p>Dois alvarás criados offline para a mesma obra, um em cada ponta, colidem no índice único. O evento vai para
+o reprocessamento e depois para as mensagens mortas, onde a correção é manual.</p>
+
+<p>O sistema não tem autenticação. A API e o Redis da demonstração rodam sem controle de acesso, em máquina
+local.</p>
+
+<h1><span class="n">8</span> Equipe e referências</h1>
+
+<p>Cada integrante respondeu por um módulo nas duas etapas, e cada entrega entrou na <code>main</code> por um
+pull request. Os relatórios individuais registram os commits de cada contribuição.</p>
+
+<table class="longa">
+  <thead><tr><th style="width:23%">Integrante</th><th style="width:38%">Etapa 1</th><th>Etapa 2</th></tr></thead>
+  <tr><td>Thiago Telho</td>
+      <td>Estrutura do projeto, módulo <code>comum</code>, contrato de eventos, esqueleto do integrador e
+          documentação inicial.</td>
+      <td>Contrato dos aplicadores e integrador completo, com idempotência, reprocessamento e mensagens mortas.
+          <a href="https://github.com/SPD-ES-2026-2/grupo5/pull/4">PR #4</a></td></tr>
+  <tr><td>Victor Montebello</td>
+      <td>Módulo <code>persistencia-orm</code>, com entidades, repositórios e outbox.
+          <a href="https://github.com/SPD-ES-2026-2/grupo5/pull/1">PR #1</a></td>
+      <td>Aplicador do SQLite e registro de recebimentos.
+          <a href="https://github.com/SPD-ES-2026-2/grupo5/pull/6">PR #6</a></td></tr>
+  <tr><td>Osmário Santos Lima Filho</td>
+      <td>Aplicação desktop em JavaFX, com serviços, telas e publicador do outbox.
+          <a href="https://github.com/SPD-ES-2026-2/grupo5/pull/3">PR #3</a></td>
+      <td>Integrador offline e aviso de recebimentos no desktop, testes ponta a ponta e roteiro de demonstração.
+          <a href="https://github.com/SPD-ES-2026-2/grupo5/pull/7">PR #7</a></td></tr>
+  <tr><td>Gustavo Luquetti</td>
+      <td>API REST em Spring Boot com MongoDB, outbox e reenvio agendado.
+          <a href="https://github.com/SPD-ES-2026-2/grupo5/pull/2">PR #2</a></td>
+      <td>Módulo <code>persistencia-odm</code>, com o aplicador do MongoDB, e publicação sem assinantes na API.
+          <a href="https://github.com/SPD-ES-2026-2/grupo5/pull/5">PR #5</a></td></tr>
+</table>
+
+<p>O repositório foi criado pelo professor Marcelo Akira Inuzuka em 1º de dezembro de 2026.</p>
+
+<h2>Marcos</h2>
+
+<table>
+  <thead><tr><th style="width:26%">Data</th><th>Entrega</th></tr></thead>
+  <tr><td>2 de dezembro de 2026</td><td>Base do projeto e módulos <code>comum</code>, <code>persistencia-orm</code>,
+      <code>api</code> e <code>desktop</code>, com CRUD completo, testes e publicação de eventos.</td></tr>
+  <tr><td>8 de dezembro de 2026</td><td>Integrador completo, aplicadores dos dois bancos, avisos no desktop, testes
+      ponta a ponta e roteiro de demonstração.</td></tr>
+</table>
+
+<h2>Fontes no repositório</h2>
+
+<div class="fontes">
+  <p><a href="https://github.com/SPD-ES-2026-2/grupo5/blob/main/README.md">README e início rápido</a></p>
+  <p><a href="https://github.com/SPD-ES-2026-2/grupo5/blob/main/docs/05-instalacao-e-execucao.md">Instalação e execução</a></p>
+  <p><a href="https://github.com/SPD-ES-2026-2/grupo5/blob/main/docs/04-modelagem.md">Modelagem e diagramas</a></p>
+  <p><a href="https://github.com/SPD-ES-2026-2/grupo5/blob/main/docs/specs/sincronizacao.md">Spec da sincronização</a></p>
+  <p><a href="https://github.com/SPD-ES-2026-2/grupo5/blob/main/docs/06-testes.md">Testes por módulo</a></p>
+  <p><a href="https://github.com/SPD-ES-2026-2/grupo5/tree/main/docs/relatorios">Relatórios individuais</a></p>
+</div>
+
+</body>
+</html>
