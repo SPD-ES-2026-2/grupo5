@@ -20,6 +20,8 @@ sincroniza as alterações nos dois sentidos via Redis Pub/Sub quando há conex�
 | Decisões arquiteturais | [docs/07-decisoes.md](docs/07-decisoes.md) |
 | Roteiro de demonstração da sincronização | [docs/08-demonstracao.md](docs/08-demonstracao.md) |
 | Especificações técnicas | [docs/specs/](docs/specs/) |
+| Relatório técnico do sistema (PDF) | [docs/relatorio-tecnico-do-sistema.pdf](docs/relatorio-tecnico-do-sistema.pdf) |
+| Relatórios individuais | [docs/relatorios/](docs/relatorios/) · [PDFs](docs/relatorios/pdf/) |
 
 ## Início rápido
 
